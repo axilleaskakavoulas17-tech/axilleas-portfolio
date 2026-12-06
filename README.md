@@ -1,1 +1,5 @@
-AXI Portfolio V5 — static website. Upload contents of this directory to GitHub Pages. Contact & star ratings require FormSubmit activation. ESP32 labs are browser simulations, not a C++ compiler. No AI assistant. See START-HERE-EL.md in the package.
+# AXI / Personal developer portfolio
+
+V6 Professional Edition. Static GitHub Pages site in English and Greek, with 18 project studies, technical guides, hardware workbench, ESP32 labs and an integrated guide reader. Contact submissions are handled by Formspree. No backend runtime is required for hosting.
+
+Project statuses distinguish completed work from concepts and work in progress. Hardware illustrations and reference photos are not presented as photographs of personal builds.
