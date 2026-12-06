@@ -1,0 +1,8 @@
+Reference photos embedded from Wikimedia Commons; not the owner’s own builds.
+Raspberry Pi 5 Board.jpg — SimonWaldherr, CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Raspberry_Pi_5_Board.jpg
+ESP32 Espressif ESP-WROOM-32 Dev Board.jpg — Ubahnverleih, CC0 1.0
+https://commons.wikimedia.org/wiki/File:ESP32_Espressif_ESP-WROOM-32_Dev_Board.jpg
+ESP32 SH1106 Power-Meter 01.jpg — King of Pwnt, CC0 1.0
+https://commons.wikimedia.org/wiki/File:ESP32_SH1106_Power-Meter_01.jpg
+Images are Wikimedia resized previews, displayed without further modification. CC0: https://creativecommons.org/publicdomain/zero/1.0/

@@ -1,0 +1,1 @@
+AXI Portfolio V5 — static website. Upload contents of this directory to GitHub Pages. Contact & star ratings require FormSubmit activation. ESP32 labs are browser simulations, not a C++ compiler. No AI assistant. See START-HERE-EL.md in the package.
