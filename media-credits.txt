@@ -6,3 +6,11 @@ https://commons.wikimedia.org/wiki/File:ESP32_Espressif_ESP-WROOM-32_Dev_Board.j
 ESP32 SH1106 Power-Meter 01.jpg — King of Pwnt, CC0 1.0
 https://commons.wikimedia.org/wiki/File:ESP32_SH1106_Power-Meter_01.jpg
 Images are Wikimedia resized previews, displayed without further modification. CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Immersive profile photo credits — external references, not the owner’s builds:
+Raspberry Pi 5.jpg — SimonWaldherr, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ https://commons.wikimedia.org/wiki/File:Raspberry_Pi_5.jpg
+Soldering workbench.jpg — Windell Oskay, CC BY 2.0 https://creativecommons.org/licenses/by/2.0/ https://commons.wikimedia.org/wiki/File:Soldering_workbench.jpg
+Laptop Programmcode.jpg — Negative Space, CC0 https://commons.wikimedia.org/wiki/File:Laptop_Programmcode.jpg
+Laptop on a desk.jpg — Radek Grzybowski, CC0 https://commons.wikimedia.org/wiki/File:Laptop_on_a_desk.jpg
+Books in Library.jpg — MBERABAHIZI, CC0 https://commons.wikimedia.org/wiki/File:Books_in_Library.jpg
+Maintenance Manager — original test-mode screenshot from visual guide, organization and request identifiers redacted.
