@@ -17,3 +17,36 @@ body{line-height:1.7}body::before{background:radial-gradient(ellipse at 82% 4%,#
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}.v6-entrance .logo-3d>span,.v6-entrance .hero,.v6-entrance .pagehead{animation:none!important}.v6-tech-mark,.v6-related-card,.v6-tilt{transition:none!important;transform:none!important}}
 /* Extra reader actions must wrap rather than force horizontal scrolling. */
 .build-section .sectionhead{flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:12px}.build-section .sectionhead>div:first-child{flex-basis:100%}.build-section .sectionhead .btn{flex-shrink:0}.sectionhead>div{min-width:0}.v6-related-card>div{min-width:0;overflow-wrap:anywhere}
+
+/* AXI Creative Hybrid — progressive enhancement; existing pages and theme remain intact. */
+.axi-spotlight{position:relative;isolation:isolate}
+.axi-spotlight:before{content:"";position:absolute;inset:-12px;border-radius:20px;pointer-events:none;z-index:-1;background:radial-gradient(420px circle at var(--axi-x,75%) var(--axi-y,25%),#a4e95e19,transparent 72%);opacity:.85}
+.axi-spotlight .portrait{box-shadow:0 18px 70px #0003;border-color:var(--line)}
+.axi-spotlight .name{display:block}
+.axi-quicklinks{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:24px}
+.axi-quicklinks .textlink{white-space:normal}
+.axi-profile{border-top:1px solid var(--line);scroll-margin-top:100px}
+.axi-profile-head{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,1fr);align-items:end;gap:24px;margin-bottom:32px}
+.axi-profile h2{font-size:clamp(34px,6vw,74px);line-height:1.04;letter-spacing:-.06em;margin:8px 0 16px}
+.axi-profile-aside{border-left:2px solid var(--accent);padding-left:20px;color:var(--muted)}
+.axi-profile-list{border-top:1px solid var(--line)}
+.axi-profile-item{border-bottom:1px solid var(--line)}
+.axi-profile-item summary{display:grid;grid-template-columns:48px minmax(0,1fr) 32px;align-items:center;gap:16px;list-style:none;padding:22px 10px;cursor:pointer;transition:background .22s}
+.axi-profile-item summary::-webkit-details-marker{display:none}
+.axi-profile-item summary:hover{background:var(--surface2)}
+.axi-profile-item summary strong{font-size:clamp(18px,2.7vw,29px);letter-spacing:-.025em;line-height:1.3}
+.axi-plus{font-size:28px;color:var(--accent);transition:transform .25s;text-align:center}
+.axi-profile-item[open] .axi-plus{transform:rotate(45deg)}
+.axi-profile-content{padding:0 12px 22px 74px;color:var(--muted);max-width:900px;animation:v6-in .3s var(--v6-ease)}
+.axi-cv-end{margin-top:32px;padding:24px;border:1px solid var(--line);border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:18px;background:var(--surface)}
+.axi-cv-end h3{margin:0}.axi-cv-end p{margin:4px 0 0;color:var(--muted)}
+.axi-link-page{max-width:660px;margin:0 auto;padding:48px 0 72px}
+.axi-link-page .axi-link-portrait{display:block;width:106px;height:106px;object-fit:cover;object-position:center 25%;border-radius:50%;border:2px solid var(--accent);margin-bottom:20px}
+.axi-link-page h1{font-size:clamp(32px,6vw,48px);line-height:1.15;letter-spacing:-.045em;margin:10px 0}
+.axi-link-list{display:grid;gap:12px;margin:30px 0}
+.axi-link-list a{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:60px;padding:14px 20px;background:var(--surface);border:1px solid var(--line);border-radius:9px;color:var(--ink);font-weight:600;transition:transform .2s,border-color .2s}
+.axi-link-list a:hover{transform:translateX(4px);border-color:var(--accent)}
+.axi-link-list a span:last-child{color:var(--accent)}
+.axi-profile summary:focus-visible,.axi-link-list a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:700px){.axi-profile-head{grid-template-columns:1fr}.axi-profile-aside{padding-left:14px}.axi-profile-content{padding-left:10px}.axi-profile-item summary{grid-template-columns:30px minmax(0,1fr) 26px;gap:10px;padding:18px 4px}.axi-cv-end{padding:18px}.axi-spotlight:before{inset:0}.axi-link-page{padding:32px 0 48px}}
+@media(prefers-reduced-motion:reduce){.axi-spotlight:before{display:none}.axi-profile-content{animation:none}.axi-plus,.axi-profile-item summary,.axi-link-list a{transition:none}.axi-link-list a:hover{transform:none}}
