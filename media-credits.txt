@@ -25,7 +25,7 @@ portfolio: Computer keyboard placed on a black desk in a modern workspace.jpg �
 local-ai-lab: Laptop Programmcode.jpg — Negative Space · CC0; https://commons.wikimedia.org/wiki/File:Laptop_Programmcode.jpg
 file-organizer: HardDiskCloseup2.jpg — Raysonho · CC0; https://commons.wikimedia.org/wiki/File:HardDiskCloseup2.jpg
 finance-goals: Notebook with pen, August, 2019.jpg — Maekju · see file license; https://commons.wikimedia.org/wiki/File:Notebook_with_pen%2C_August%2C_2019.jpg
-mobile-lab: Mobile electronic gadgets (Unsplash).jpg — CC0; https://commons.wikimedia.org/wiki/File:Mobile_electronic_gadgets_%28Unsplash%29.jpg
+mobile-lab: Smartphone display screen.jpg — Skitterphoto, CC0 1.0; https://commons.wikimedia.org/wiki/File:Smartphone_display_screen.jpg
 raspberry-pi: Raspberry Pi Zero W.jpg — desmodex · CC BY-SA 2.0; https://commons.wikimedia.org/wiki/File:Raspberry_Pi_Zero_W.jpg
 pantry-wand: ESP32-CAM.jpg — Nowforever · CC BY-SA 4.0; https://commons.wikimedia.org/wiki/File:ESP32-CAM.jpg
 sensor-lab: Maxdetect Humidity and Temperature Sensor - RHT03 10167.jpg — SparkFun · CC BY 2.0; https://commons.wikimedia.org/wiki/File:Maxdetect_Humidity_and_Temperature_Sensor_-_RHT03_10167.jpg
