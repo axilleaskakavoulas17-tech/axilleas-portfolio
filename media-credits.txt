@@ -14,3 +14,23 @@ Laptop Programmcode.jpg — Negative Space, CC0 https://commons.wikimedia.org/wi
 Laptop on a desk.jpg — Radek Grzybowski, CC0 https://commons.wikimedia.org/wiki/File:Laptop_on_a_desk.jpg
 Books in Library.jpg — MBERABAHIZI, CC0 https://commons.wikimedia.org/wiki/File:Books_in_Library.jpg
 Maintenance Manager — original test-mode screenshot from visual guide, organization and request identifiers redacted.
+
+
+Project photo mapping (external references, not proof of ownership). Images are displayed as resized originals. Source pages list creators and full licenses.
+nemesis: RGB desktop computer setup with keyboard and monitor.jpg — CC0; https://commons.wikimedia.org/wiki/File:RGB_desktop_computer_setup_with_keyboard_and_monitor.jpg
+jarvis: ComputerProgrammer.jpg — CC0; https://commons.wikimedia.org/wiki/File:ComputerProgrammer.jpg
+axis-ai-brain: White work table with notes, smartphone and laptop (Unsplash).jpg — CC0; https://commons.wikimedia.org/wiki/File:White_work_table_with_notes%2C_smartphone_and_laptop_%28Unsplash%29.jpg
+ai-agency: Laptop on a desk.jpg — Radek Grzybowski · CC0; https://commons.wikimedia.org/wiki/File:Laptop_on_a_desk.jpg
+portfolio: Computer keyboard placed on a black desk in a modern workspace.jpg — See file attribution; https://commons.wikimedia.org/wiki/File:Computer_keyboard_placed_on_a_black_desk_in_a_modern_workspace.jpg
+local-ai-lab: Laptop Programmcode.jpg — Negative Space · CC0; https://commons.wikimedia.org/wiki/File:Laptop_Programmcode.jpg
+file-organizer: HardDiskCloseup2.jpg — Raysonho · CC0; https://commons.wikimedia.org/wiki/File:HardDiskCloseup2.jpg
+finance-goals: Notebook with pen, August, 2019.jpg — Maekju · see file license; https://commons.wikimedia.org/wiki/File:Notebook_with_pen%2C_August%2C_2019.jpg
+mobile-lab: Mobile electronic gadgets (Unsplash).jpg — CC0; https://commons.wikimedia.org/wiki/File:Mobile_electronic_gadgets_%28Unsplash%29.jpg
+raspberry-pi: Raspberry Pi Zero W.jpg — desmodex · CC BY-SA 2.0; https://commons.wikimedia.org/wiki/File:Raspberry_Pi_Zero_W.jpg
+pantry-wand: ESP32-CAM.jpg — Nowforever · CC BY-SA 4.0; https://commons.wikimedia.org/wiki/File:ESP32-CAM.jpg
+sensor-lab: Maxdetect Humidity and Temperature Sensor - RHT03 10167.jpg — SparkFun · CC BY 2.0; https://commons.wikimedia.org/wiki/File:Maxdetect_Humidity_and_Temperature_Sensor_-_RHT03_10167.jpg
+home-dashboard: Raspberry Pi Zero W in official case.jpg — Raspberry Pi Foundation · see file license; https://commons.wikimedia.org/wiki/File:Raspberry_Pi_Zero_W_in_official_case.jpg
+pi-network-monitor: EthernetSwitch.jpg — Raysonho · CC0; https://commons.wikimedia.org/wiki/File:EthernetSwitch.jpg
+pi-camera-lab: Raspberry Pi Camera Module v2 with ribbon.jpg — Raspberry Pi Foundation · CC BY-SA 4.0; https://commons.wikimedia.org/wiki/File:Raspberry_Pi_Camera_Module_v2_with_ribbon.jpg
+esp32-desk-display: ESP32 SH1106 Power-Meter 01.jpg — King of Pwnt · CC0; https://commons.wikimedia.org/wiki/File:ESP32_SH1106_Power-Meter_01.jpg
+pi-server: 4 Raspberry Pi Zero Boards.jpg — SimonWaldherr · CC BY-SA 4.0; https://commons.wikimedia.org/wiki/File:4_Raspberry_Pi_Zero_Boards.jpg
