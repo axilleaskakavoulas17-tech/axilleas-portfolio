@@ -4,3 +4,9 @@
 @media(prefers-reduced-motion:reduce){.axi-avatar-eyes{transition:none!important}}
 
 @keyframes axi-avatar-blink-once{0%,100%{transform:translateY(-72px)}45%,55%{transform:translateY(0)}}
+
+/* Touch-only screens retain the original rendered eyes; avoid synthetic overlays. */
+@media (any-hover: none), (any-pointer: coarse) and (hover: none) {
+  .axi-avatar .axi-avatar-eyes { opacity: 0 !important; transition: none !important; }
+  .axi-avatar .axi-avatar-lid { animation: none !important; }
+}
