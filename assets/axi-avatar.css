@@ -10,3 +10,8 @@
   .axi-avatar .axi-avatar-eyes { opacity: 0 !important; transition: none !important; }
   .axi-avatar .axi-avatar-lid { animation: none !important; }
 }
+
+/* Native-image texture animation; the original image stays underneath at all times. */
+.axi-avatar-texture {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;}
+.axi-avatar.is-paused .axi-avatar-texture {visibility:hidden;}
+@media (prefers-reduced-motion:reduce),(any-hover:none){.axi-avatar-texture{display:none!important}}
