@@ -40,14 +40,24 @@
     for (let k = 0; k < 3; k++) out[i+k] = (d[a+k]*(1-u)+d[b+k]*u)*(1-v)+(d[c+k]*(1-u)+d[e+k]*u)*v;
     out[i+3] = 255;
   }
+  // Uniform translation throughout the iris, with the transition confined
+  // to the surrounding tissue. Never taper the displacement across the pupil.
+  const taper = (v, inner, outer) => 1 - smooth((Math.abs(v) - inner) / (outer - inner));
+  function gazeOffset(x, y) {
+    const n = Math.max(1, Math.hypot(x, y));
+    return {dx: 4.6 * x / n, dy: 1.7 * y / n};
+  }
+  function gazeSample(p, X, Y, dx, dy) {
+    const cx = p.cx + dx, cy = 320 + dy;
+    const w = taper(X - cx, 22, 38) * taper(Y - cy, 21, 33);
+    // All pixels within the iris and pupil get precisely the same offset.
+    // The original lashes and surrounding lid move gently with this core.
+    return {sx:X - dx * w, sy:Y - dy * w};
+  }
   function draw(blink) {
     if (!x && !y && !blink) { ctx.clearRect(0, 0, W, H); return; }
-    // A circular travel envelope prevents exaggerated diagonal displacement.
-    const distance = Math.hypot(x, y);
-    const limit = distance > 0 ? Math.tanh(distance * 1.15) / (Math.tanh(1.15) * distance) : 1;
-    const gx = x * limit, gy = y * limit;
-    const moveX = gx * 5.8, moveY = gy * 2.7;
-    const fade = (v, inner, outer) => 1 - smooth((Math.abs(v) - inner) / (outer - inner));
+    const gaze = gazeOffset(x, y);
+    const dx = gaze.dx * (1 - blink), dy = gaze.dy * (1 - blink);
     for (const p of patches) {
       const out = p.output.data;
       for (let col = 0; col < p.w; col++) {
@@ -55,34 +65,26 @@
         const t = (X - p.left) / (p.right - p.left);
         const arch = t > 0 && t < 1 ? Math.pow(Math.sin(Math.PI * t), .8) : 0;
         const top = 320 - 17.5 * arch, bottom = 320 + 16 * arch;
-        // Upper lashes and lid follow the gaze together; the corners remain fixed.
-        const lidY = gy * (gy < 0 ? 1.8 : 1.45) * arch * (1 - blink);
-        const lowerY = gy * .65 * arch * (1 - blink);
         const meet = bottom - 2.2 * arch;
-        const nt = top + lidY + (meet - top) * blink;
-        const nb = Math.max(nt + .7, bottom + lowerY - (bottom - meet) * blink);
-        const wx = fade(X - p.cx, 15, 39);
+        const nt = top + (meet - top) * blink;
+        const nb = Math.max(nt + .7, bottom - (bottom - meet) * blink);
         const side = smooth(Math.min(col, p.w - 1 - col) / 9);
         for (let row = 0; row < p.h; row++) {
-          const Y = p.y + row;
-          const i = (row * p.w + col) * 4;
-          // Fully transparent outer boundary: no rectangular patch edge.
+          const Y = p.y + row, i = (row * p.w + col) * 4;
           const border = side * smooth(Math.min(row, p.h - 1 - row) / 9);
           if (border <= 0) { out[i+3] = 0; continue; }
+          // Blink is a separate curved deformation. Gaze is never used to
+          // change the size or aspect ratio of the iris.
           let sy = Y;
-          if (arch > .001 && Y > 291 && Y < 350) {
+          if (blink > 0 && arch > .001 && Y > 291 && Y < 350) {
             if (Y < nt) sy = 291 + (Y - 291) * (top - 291) / Math.max(.01, nt - 291);
             else if (Y > nb) sy = bottom + (Y - nb) * (350 - bottom) / Math.max(.01, 350 - nb);
             else sy = nb - nt < 1.6 ? top + .4 : top + (Y - nt) * (bottom - top) / Math.max(.01, nb - nt);
           }
-          // Very small brow follow, with smooth falloff into the surrounding skin.
-          sy -= gy * .65 * (1 - blink) * fade(X - p.cx, 16, 44) * fade(Y - 282, 5, 16);
-          // Smooth iris movement: the original pixels and eye corners are preserved.
-          const wy = fade(sy - 320, 10, 21);
-          const weight = wx * wy * (1 - blink * .95);
-          const sx = col - moveX * weight;
-          const sourceY = sy - p.y - moveY * weight;
-          sample(p, sx, sourceY, out, i);
+          const q = gazeSample(p, X, sy, dx, dy);
+          // Tiny independent brow follow, outside the eye region.
+          const brow = gaze.dy * .32 * (1 - blink) * taper(X - p.cx, 15, 42) * taper(Y - 282, 5, 13);
+          sample(p, q.sx - p.x, q.sy - p.y - brow, out, i);
           out[i+3] = Math.round(255 * border);
         }
       }
