@@ -9,77 +9,67 @@
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
   const enabled=()=>ready&&visible&&fine.matches&&!reduce.matches&&!document.hidden;
-  const eyes=[
-    {cx:307.7,cy:317.7,rx:18.3,ry:18.8,white:[190,178,164],edge:[[265,322,323],[270,317,328],[278,311,332],[288,306,334.5],[300,304,336.2],[310,303.7,336.2],[320,305,334.3],[330,311,332],[338,320,329.5],[343,327,327]]},
-    {cx:426,cy:317.4,rx:18.5,ry:18.8,white:[201,190,179],edge:[[388,329,329],[393,321,330],[400,313,332],[409,307,334.4],[418,304.5,336.2],[428,303.7,336.2],[439,305,334.5],[449,310,332.5],[458,317,329.5],[465,323,326],[469,325,325]]}
+  const specs=[
+    {cx:307.7,cy:317.4,rx:18.3,ry:18.8,white:[194,182,168],skin:['#95614a','#bc815f','#9d644a'],edge:[[265,323,323],[270,317,328],[278,311,332],[288,306.7,334.5],[300,304.8,336],[310,304.6,336],[320,306,334.7],[330,311,332],[338,320,329.4],[343,327,327]],path:'M265 323 C274 310 289 304.6 307 304.6 C324 304.6 335 315 343 327 C332 333 320 336 307 336 C288 336 274 331 265 323 Z'},
+    {cx:426,cy:317.4,rx:18.3,ry:18.8,white:[205,193,181],skin:['#956048','#c18b6e','#a16e55'],edge:[[388,329,329],[393,321,330],[400,313,332],[409,307.5,334.4],[418,305,336],[428,304.5,336],[439,305.8,334.5],[449,310.5,332.5],[458,317.5,329.5],[465,323,326],[469,325,325]],path:'M388 329 C395 313 411 304.5 428 304.5 C447 304.5 459 314 469 325 C461 332 441 336 426 336 C409 336 396 332 388 329 Z'}
   ];
   function bounds(p,X){const a=p.edge;if(X<=a[0][0])return a[0].slice(1);for(let i=1;i<a.length;i++){if(X<=a[i][0]){const l=a[i-1],r=a[i],t=(X-l[0])/(r[0]-l[0]);return [l[1]+(r[1]-l[1])*t,l[2]+(r[2]-l[2])*t]}}return a[a.length-1].slice(1)}
-  // Bilinear sampling, with reusable output buffers; no allocations during gaze rendering.
-  function sample(src,w,h,sx,sy,out,i){sx=clamp(sx,0,w-1);sy=clamp(sy,0,h-1);const ix=Math.floor(sx),iy=Math.floor(sy),jx=Math.min(w-1,ix+1),jy=Math.min(h-1,iy+1),u=sx-ix,v=sy-iy,a=(iy*w+ix)*4,b=(iy*w+jx)*4,c=(jy*w+ix)*4,d=(jy*w+jx)*4;for(let k=0;k<3;k++)out[i+k]=(src[a+k]*(1-u)+src[b+k]*u)*(1-v)+(src[c+k]*(1-u)+src[d+k]*u)*v;out[i+3]=255}
-  const T=81,R=20,S=2;
+  function make(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
   function prepare(e,sc){
-    const p={...e,x:Math.floor(e.cx-53),y:261,w:107,h:100};p.source=sc.getImageData(p.x,p.y,p.w,p.h).data;p.output=ctx.createImageData(p.w,p.h);p.gaze=new Uint8ClampedArray(p.source.length);p.texture=new Uint8ClampedArray(T*T*4);p.temp=new Float32Array(8);
-    // Reconstruct the previously occluded top of the iris from its own lower texture.
-    // A continuous blend avoids the hard horizontal seam of the previous renderer.
-    for(let j=0;j<T;j++)for(let i=0;i<T;i++){
-      const a=i/S-R,b=j/S-R,rr=Math.hypot(a/p.rx,b/p.ry),k=Math.min(1,.95/Math.max(rr,.001)),sx=p.cx+a*k,sy=Math.min(p.cy+Math.abs(b)*k,bounds(p,sx)[1]-1.4);
-      sample(p.source,p.w,p.h,sx-p.x,sy-p.y,p.temp,0);
-      const ox=p.cx+a,oy=p.cy+b,[top,bottom]=bounds(p,ox);
-      sample(p.source,p.w,p.h,ox-p.x,oy-p.y,p.temp,4);
-      const mix=smooth((oy-top-4)/5)*smooth((bottom-oy-1)/2)*smooth((.98-rr)/.08),q=(j*T+i)*4;
-      for(let c=0;c<3;c++)p.texture[q+c]=p.temp[c]*(1-mix)+p.temp[4+c]*mix;p.texture[q+3]=255;
+    const p={...e,path:new Path2D(e.path),left:e.edge[0][0],right:e.edge.at(-1)[0]};
+    // Prepare a clean eye opening once, not a per-frame deformation.
+    const l=p.left-1,t=300,w=p.right-l+2,h=39,base=make(w,h),b=base.getContext('2d');
+    const pixels=sc.getImageData(l,t,w,h),data=pixels.data;
+    for(let i=0;i<w;i++){const X=l+i,[top,bottom]=bounds(p,X);
+      for(let j=0;j<h;j++){const Y=t+j,k=(j*w+i)*4,edge=Math.min(Y-top,bottom-Y);
+        if(edge<0||X<p.left||X>p.right){data[k+3]=0;continue}
+        const dist=Math.hypot((X-p.cx)/p.rx,(Y-p.cy)/p.ry),replace=1-smooth((dist-1.10)/.22);
+        const shade=(.50+.50*smooth((Y-top)/7))*(1-.12*(1-smooth((bottom-Y)/4)));
+        for(let q=0;q<3;q++)data[k+q]=data[k+q]*(1-replace)+p.white[q]*shade*replace;data[k+3]=255;
+      }}
+    b.putImageData(pixels,0,0);p.base=base;p.l=l;p.t=t;
+    const N=80,ir=make(N,N),ic=ir.getContext('2d'),im=ic.createImageData(N,N),raw=sc.getImageData(0,0,W,H).data;
+    function color(X,Y,k){return raw[(clamp(Math.round(Y),0,H-1)*W+clamp(Math.round(X),0,W-1))*4+k]}
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=(i+.5-N/2)/(N/2-1),v=(j+.5-N/2)/(N/2-1),r=Math.hypot(u,v),k=(j*N+i)*4;if(r>1)continue;
+      const angle=Math.atan2(Math.abs(v),u),safeAngle=clamp(angle,.28,Math.PI-.28),rr=Math.min(r,.94),sx=p.cx+Math.cos(safeAngle)*rr*p.rx,sy=p.cy+Math.sin(safeAngle)*rr*p.ry;
+      for(let c=0;c<3;c++){let a=color(sx,Math.min(sy,bounds(p,sx)[1]-1.5),c);const rim=smooth((r-.87)/.13);a=a*(1-rim)+[20,15,12][c]*rim;im.data[k+c]=a;}im.data[k+3]=Math.round(255*smooth((1-r)/.045));
     }
-    const left=e.edge[0][0],right=e.edge[e.edge.length-1][0];
-    const pixels=[];p.cols=[];
-    for(let col=0;col<p.w;col++){
-      const X=p.x+col,[top,bottom]=bounds(p,X),side=smooth(Math.min(col,p.w-1-col)/9),t=(X-left)/(right-left),arch=t>0&&t<1?Math.pow(Math.sin(Math.PI*t),.8):0;
-      p.cols.push({top:320-17.5*arch,bottom:320+16*arch,arch,side});
-      if(X<=left||X>=right)continue;
-      const edge=.83+.17*smooth(Math.min(X-left,right-X)/16);
-      for(let Y=Math.max(300,Math.ceil(top));Y<=Math.min(337,Math.floor(bottom));Y++){
-        const mask=smooth(Math.min(Y-top,bottom-Y)/1.4);if(mask<=0)continue;
-        const i=((Y-p.y)*p.w+col)*4,old=Math.hypot((X-p.cx)/p.rx,(Y-p.cy)/p.ry),oldAlpha=smooth((1.18-old)/.17),shade=(.30+.70*smooth((Y-top)/9))*edge*(1-.12*(1-smooth((bottom-Y)/4))),irisShade=.40+.60*smooth((Y-top)/8);
-        pixels.push({i,X:X-p.cx,Y:Y-p.cy,mask,oldAlpha,shade,irisShade});
-      }
-    }
-    p.pixels=pixels;return p;
+    ic.putImageData(im,0,0);ic.save();ic.beginPath();ic.arc(N/2,N/2,N/2-1,0,2*Math.PI);ic.clip();
+    const pupil=ic.createRadialGradient(40,40,5,40,40,23);pupil.addColorStop(0,'#100d0b');pupil.addColorStop(.85,'#100d0b');pupil.addColorStop(1,'#21160f00');ic.fillStyle=pupil;ic.fillRect(15,15,50,50);
+    ic.fillStyle='rgba(248,244,232,.90)';ic.beginPath();ic.ellipse(49,25,5.5,4.7,-.3,0,2*Math.PI);ic.fill();ic.fillStyle='rgba(217,222,210,.43)';ic.beginPath();ic.ellipse(23,31,3,2,-.25,0,2*Math.PI);ic.fill();ic.restore();p.iris=ir;return p;
   }
-  function gazeOffset(x,y){const response=v=>Math.sign(v)*(1-Math.pow(1-Math.abs(clamp(v,-1,1)),1.28));x=response(x);y=response(y);return {dx:9.5*x*Math.sqrt(1-.20*y*y),dy:7*y*Math.sqrt(1-.20*x*x)}}
+  function gazeOffset(x,y){const response=v=>Math.sign(v)*(1-Math.pow(1-Math.abs(clamp(v,-1,1)),1.18));x=response(x);y=response(y);return {dx:9*x*Math.sqrt(1-.22*y*y),dy:7.8*y*Math.sqrt(1-.22*x*x)}}
   function axis(value,center,size){const origin=clamp(center,1,Math.max(1,size-1)),d=value-origin;return clamp(d/Math.max(1,d<0?origin:size-origin),-1,1)}
   function target(){if(!pointer){tx=ty=0;return}const r=image.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H),cx=r.left+(r.width-W*scale)/2+367.5*scale,cy=r.top+(r.height-H*scale)/2+318*scale;tx=axis(pointer.x,cx,document.documentElement.clientWidth);ty=axis(pointer.y,cy,document.documentElement.clientHeight)}
-  function paint(p,dx,dy){
-    const out=p.gaze;out.set(p.source);const strength=smooth(Math.hypot(dx,dy)/2);if(!strength)return;
-    for(const z of p.pixels){
-      const ix=z.X-dx,iy=z.Y-dy,r=Math.hypot(ix/p.rx,iy/p.ry),a=smooth((1.015-r)/.07),change=Math.max(z.oldAlpha,a)*z.mask*strength;if(!change)continue;
-      if(a)sample(p.texture,T,T,(ix+R)*S,(iy+R)*S,p.temp,0);
-      const i=z.i;for(let k=0;k<3;k++){const white=p.white[k]*z.shade,iris=a?p.temp[k]*z.irisShade:0,v=white*(1-a)+iris*a;out[i+k]=p.source[i+k]*(1-change)+v*change}
-    }
-  }
   function draw(blink){
-    if(!x&&!y&&!blink){ctx.clearRect(0,0,W,H);return}
-    const g=gazeOffset(x,y),dx=g.dx*(1-blink),dy=g.dy*(1-blink);
+    ctx.clearRect(0,0,W,H);const g=gazeOffset(x,y);
     for(const p of patches){
-      paint(p,dx,dy);const out=p.output.data;
-      if(!blink){out.set(p.gaze);ctx.putImageData(p.output,p.x,p.y);continue}
-      // Preserve the established curved blink separately from the iris animation.
-      out.set(p.gaze);
-      for(let col=0;col<p.w;col++){
-        const c=p.cols[col];if(c.arch<=.001)continue;
-        const top=c.top,bottom=c.bottom,meet=bottom-2.2*c.arch,nt=top+(meet-top)*blink,nb=Math.max(nt+.7,bottom-(bottom-meet)*blink);
-        for(let Y=292;Y<350;Y++){
-          let sy;if(Y<nt)sy=291+(Y-291)*(top-291)/Math.max(.01,nt-291);else if(Y>nb)sy=bottom+(Y-nb)*(350-bottom)/Math.max(.01,350-nb);else sy=nb-nt<1.6?top+.4:top+(Y-nt)*(bottom-top)/Math.max(.01,nb-nt);
-          const i=((Y-p.y)*p.w+col)*4;sample(p.gaze,p.w,p.h,col,sy-p.y,out,i);
-        }
+      ctx.save();ctx.clip(p.path);ctx.drawImage(p.base,p.l,p.t);
+      ctx.drawImage(p.iris,p.cx+g.dx-p.rx,p.cy+g.dy-p.ry,p.rx*2,p.ry*2);
+      const shade=ctx.createLinearGradient(0,304,0,315);shade.addColorStop(0,'rgba(28,16,12,.60)');shade.addColorStop(.55,'rgba(28,16,12,.14)');shade.addColorStop(1,'rgba(28,16,12,0)');ctx.fillStyle=shade;ctx.fillRect(p.left,300,p.right-p.left,17);
+      if(blink>0){
+        const lid=new Path2D();lid.moveTo(p.left,298);lid.lineTo(p.right,298);
+        for(let X=p.right;X>=p.left;X-=1){const [top,bottom]=bounds(p,X);lid.lineTo(X,top+(bottom-top)*blink)}lid.closePath();
+        const skin=ctx.createLinearGradient(0,300,0,337);skin.addColorStop(0,p.skin[0]);skin.addColorStop(.55,p.skin[1]);skin.addColorStop(1,p.skin[2]);ctx.fillStyle=skin;ctx.fill(lid);
+        ctx.beginPath();for(let X=p.left;X<=p.right;X++){const [top,bottom]=bounds(p,X),Y=top+(bottom-top)*blink;if(X===p.left)ctx.moveTo(X,Y);else ctx.lineTo(X,Y)}ctx.strokeStyle='rgba(40,22,17,.75)';ctx.lineWidth=1.3;ctx.stroke();
       }
-      ctx.putImageData(p.output,p.x,p.y);
+      ctx.restore();
     }
   }
-  function render(now){frame=0;if(!enabled()){last=0;return}const dt=last?Math.min(50,now-last):16.67;last=now;const a=1-Math.exp(-dt/90);x+=(tx-x)*a;y+=(ty-y)*a;const moving=Math.abs(tx-x)+Math.abs(ty-y)>.002;if(!moving){x=tx;y=ty}let b=0;if(blinkStart!==null){const t=now-blinkStart;b=t<95?smooth(t/95):t<120?1:1-smooth((t-120)/145);if(t>=265){blinkStart=null;b=0;scheduleBlink()}}draw(b);if(moving||blinkStart!==null)frame=requestAnimationFrame(render);else last=0}
+  function render(now){frame=0;if(!enabled()){last=0;return}const dt=last?Math.min(50,now-last):16.67;last=now;const a=1-Math.exp(-dt/65);x+=(tx-x)*a;y+=(ty-y)*a;const moving=Math.abs(tx-x)+Math.abs(ty-y)>.002;if(!moving){x=tx;y=ty}let b=0;if(blinkStart!==null){const t=now-blinkStart;b=t<85?smooth(t/85):t<105?1:1-smooth((t-105)/130);if(t>=235){blinkStart=null;b=0;scheduleBlink()}}draw(b);if(moving||blinkStart!==null)frame=requestAnimationFrame(render);else last=0}
   function schedule(){if(!frame&&enabled())frame=requestAnimationFrame(render)}
   function scheduleBlink(){if(!enabled()||timer||blinkStart!==null)return;timer=setTimeout(()=>{timer=0;if(!enabled())return;blinkStart=performance.now();schedule()},4200+Math.random()*2700)}
   function reset(){pointer=null;tx=ty=0;schedule()}
   function sync(){figure.classList.toggle('is-visible',visible);figure.classList.toggle('is-paused',!enabled());if(!enabled()){clearTimeout(timer);timer=0;blinkStart=null;cancelAnimationFrame(frame);frame=last=0;pointer=null;x=y=tx=ty=0;ctx.clearRect(0,0,W,H)}else{target();schedule();scheduleBlink()}}
-  function loaded(){if(!image.naturalWidth||ready)return;try{canvas.width=W;canvas.height=H;const src=document.createElement('canvas');src.width=W;src.height=H;const sc=src.getContext('2d',{willReadFrequently:true});sc.drawImage(image,0,0,W,H);patches=eyes.map(e=>prepare(e,sc));ready=true;figure.classList.add('is-ready');sync()}catch{ctx.clearRect(0,0,W,H)}}
+  function loaded(){if(!image.naturalWidth||ready)return;try{canvas.width=W;canvas.height=H;const src=make(W,H);const sc=src.getContext('2d',{willReadFrequently:true});sc.drawImage(image,0,0,W,H);patches=specs.map(e=>prepare(e,sc));ready=true;figure.classList.add('is-ready');sync()}catch{ctx.clearRect(0,0,W,H)}}
+  // Brief, optional greeting nod on the first direct hover; no repeated interruptions.
+  let greeted=false;
+  figure.addEventListener('pointerenter',e=>{
+    if(greeted||!enabled()||e.pointerType==='touch')return;
+    greeted=true;
+    const rig=figure.querySelector('.axi-avatar-rig');
+    if(rig?.animate)rig.animate([{transform:'scale(1)'},{transform:'perspective(900px) rotateX(2.5deg) translateY(3px) scale(1.015)',offset:.42},{transform:'scale(1)'}],{duration:760,easing:'ease-in-out'});
+  });
   if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{threshold:0}).observe(figure);
   window.addEventListener('pointermove',e=>{if(!enabled()||e.pointerType==='touch')return;pointer={x:e.clientX,y:e.clientY};target();schedule()},{capture:true,passive:true});
   window.addEventListener('pointerout',e=>{if(!e.relatedTarget)reset()},{capture:true,passive:true});window.addEventListener('blur',reset);window.addEventListener('resize',()=>{target();schedule()},{passive:true});window.addEventListener('scroll',()=>{target();schedule()},{capture:true,passive:true});document.addEventListener('visibilitychange',sync);fine.addEventListener?.('change',sync);reduce.addEventListener?.('change',sync);if(image.complete)loaded();else image.addEventListener('load',loaded,{once:true});sync();
