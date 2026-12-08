@@ -24,3 +24,16 @@ html[data-theme="light"] .axi-global-cursor-glow {
   background:radial-gradient(ellipse 460px 460px at var(--axi-glow-x,50%) var(--axi-glow-y,50%),rgba(83,137,37,.15) 0%,rgba(83,137,37,.06) 38%,transparent 100%);
 }
 @media (prefers-reduced-motion:reduce),(any-hover:none){.axi-global-cursor-glow{display:none!important}}
+
+/* Clean portfolio media: captions belong in credits, not over thumbnails. */
+.ax-image-note,.ax-hub-note,.axi-preview-note,.ref-status,.detailart .image-label {display:none!important}
+.explorer-entry small:has(>span[data-en="Reference photo"]),
+.explorer-entry small:has(>span[data-en="Demo screenshot"]),
+.clean-card p:has(>span[data-en="Reference photograph"]),
+.clean-card p:has(>span[data-en="Original demo screenshot"]),
+.detailart p:has(>span[data-en="Concept illustration — not a build photo"]) {display:none!important}
+.axi-six-clip .axi-six-top,.axi-six-bottom>span {display:none!important}
+.axi-six-clip .axi-six-bottom {margin-top:auto}
+.axi-six-clip .axi-six-nodes {margin-top:auto;margin-bottom:auto}
+.axi-six-clip .axi-six-progress {height:2px;opacity:.85}
+.axi-six-clip.axi-six-screenshot,.axi-six-video-live .axi-six-clip {background:linear-gradient(0deg,#0b130e80,transparent 28%)!important}
