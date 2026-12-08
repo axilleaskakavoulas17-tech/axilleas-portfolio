@@ -40,24 +40,70 @@
     for (let k = 0; k < 3; k++) out[i+k] = (d[a+k]*(1-u)+d[b+k]*u)*(1-v)+(d[c+k]*(1-u)+d[e+k]*u)*v;
     out[i+3] = 255;
   }
-  // Uniform translation throughout the iris, with the transition confined
-  // to the surrounding tissue. Never taper the displacement across the pupil.
-  const taper = (v, inner, outer) => 1 - smooth((Math.abs(v) - inner) / (outer - inner));
-  function gazeOffset(x, y) {
-    // Smooth rounded-square response. Diagonal gaze retains more vertical
-    // travel without letting either iris leave its safe displacement range.
-    x = clamp(x, -1, 1); y = clamp(y, -1, 1);
-    return {
-      dx: 4.6 * x * Math.sqrt(1 - .32 * y * y),
-      dy: 2.2 * y * Math.sqrt(1 - .32 * x * x)
-    };
+  // Each eye has its own measured aperture. Keep the original lids and
+  // surrounding face stationary; move the iris texture inside that aperture.
+  const eyes = [
+    {cx:308.5,cy:316.5,rx:18.4,ry:19.5,left:265,right:343,edge:[[265,323,323],[270,317,328],[278,310,332],[288,305.8,334.5],[300,303.5,336.2],[310,303,336.2],[320,305,334.3],[330,310,332],[338,319,329.5],[343,327,327]]},
+    {cx:426,cy:316.5,rx:18.4,ry:19.5,left:388,right:469,edge:[[388,329,329],[393,321,330],[400,313,332],[409,306.8,334.4],[418,304,336.2],[428,303,336.2],[439,304.5,334.5],[449,309,332.5],[458,316,329.5],[465,322,326],[469,325,325]]}
+  ];
+  function bounds(p, X) {
+    const a = p.edge;
+    if (X <= a[0][0]) return [a[0][1],a[0][2]];
+    for (let k=1;k<a.length;k++) {
+      if (X <= a[k][0]) {
+        const l=a[k-1],r=a[k],t=(X-l[0])/(r[0]-l[0]);
+        return [l[1]+(r[1]-l[1])*t,l[2]+(r[2]-l[2])*t];
+      }
+    }
+    const l=a[a.length-1]; return [l[1],l[2]];
   }
-  function gazeSample(p, X, Y, dx, dy) {
-    const cx = p.cx + dx, cy = 320 + dy;
-    const w = taper(X - cx, 22, 38) * taper(Y - cy, 21, 33);
-    // All pixels within the iris and pupil get precisely the same offset.
-    // The original lashes and surrounding lid move gently with this core.
-    return {sx:X - dx * w, sy:Y - dy * w};
+  function gazeOffset(x,y) {
+    const response=v=>Math.sign(v)*(1-Math.pow(1-Math.abs(clamp(v,-1,1)),1.28));
+    x=response(x); y=response(y);
+    return {dx:9.5*x*Math.sqrt(1-.20*y*y),dy:5.6*y*Math.sqrt(1-.20*x*x)};
+  }
+  function paintGaze(p,X,Y,dx,dy,out,i) {
+    sample(p,X-p.x,Y-p.y,out,i);
+    if (!dx&&!dy) return;
+    if (X<=p.left||X>=p.right||Y<300||Y>337) return;
+    const [top,bottom]=bounds(p,X);
+    const aperture=smooth(Math.min(Y-top,bottom-Y)/.9);
+    if (aperture<=0) return;
+    const strength=aperture*smooth(Math.hypot(dx,dy)/1.5);
+    const oldR=Math.hypot((X-p.cx)/p.rx,(Y-p.cy)/p.ry);
+    const oldAlpha=smooth((1.30-oldR)/.23);
+    let sx=X-dx,sy=Y-dy;
+    const r=Math.hypot((sx-p.cx)/p.rx,(sy-p.cy)/p.ry);
+    const newAlpha=smooth((1.015-r)/.055);
+    if (!oldAlpha&&!newAlpha) return;
+    const original=[out[i],out[i+1],out[i+2]];
+    let clean=original;
+    if (oldAlpha) {
+      // Reconstruct only the uncovered sclera, using the original side
+      // textures at an equivalent height within each eye's curved opening.
+      const lx=p.cx-25,rx=p.cx+25;
+      const [lt,lb]=p.leftSample,[rt,rb]=p.rightSample;
+      const v=clamp((Y-top)/Math.max(bottom-top,1),.18,.88);
+      sample(p,lx-p.x,lt+(lb-lt)*v-p.y,p.scratch,0);
+      sample(p,rx-p.x,rt+(rb-rt)*v-p.y,p.scratch,4);
+      const mix=clamp((X-lx)/(rx-lx));
+      clean=original.map((c,k)=>c*(1-oldAlpha)+(p.scratch[k]*(1-mix)+p.scratch[k+4]*mix)*oldAlpha);
+    }
+    if(newAlpha){
+      // Stay inside the original iris rim; fill occluded portions from the
+      // opposite side of the same texture rather than dragging skin/lashes.
+      const k=Math.min(1,.95/Math.max(r,.001));
+      sx=p.cx+(sx-p.cx)*k; sy=p.cy+(sy-p.cy)*k;
+      const [st,sb]=bounds(p,sx);
+      const hidden=sy<st+1.3;
+      if(hidden)sy=2*p.cy-sy;
+      if(sy>sb-.7)sy=2*p.cy-sy;
+      sy=clamp(sy,st+.8,Math.max(st+.8,sb-.8));
+      sample(p,sx-p.x,sy-p.y,p.scratch,8);
+      const shade=hidden?.45+.25*smooth((Y-top)/8):1;
+      clean=clean.map((c,k)=>c*(1-newAlpha)+p.scratch[k+8]*shade*newAlpha);
+    }
+    for(let k=0;k<3;k++)out[i+k]=original[k]*(1-strength)+clean[k]*strength;
   }
   function draw(blink) {
     if (!x && !y && !blink) { ctx.clearRect(0, 0, W, H); return; }
@@ -86,10 +132,7 @@
             else if (Y > nb) sy = bottom + (Y - nb) * (350 - bottom) / Math.max(.01, 350 - nb);
             else sy = nb - nt < 1.6 ? top + .4 : top + (Y - nt) * (bottom - top) / Math.max(.01, nb - nt);
           }
-          const q = gazeSample(p, X, sy, dx, dy);
-          // Tiny independent brow follow, outside the eye region.
-          const brow = gaze.dy * .32 * (1 - blink) * taper(X - p.cx, 15, 42) * taper(Y - 282, 5, 13);
-          sample(p, q.sx - p.x, q.sy - p.y - brow, out, i);
+          paintGaze(p,X,sy,dx,dy,out,i);
           out[i+3] = Math.round(255 * border);
         }
       }
@@ -101,7 +144,7 @@
     if (!enabled()) { last = 0; return; }
     const dt = last ? Math.min(50, now - last) : 16.67;
     last = now;
-    const a = 1 - Math.exp(-dt / 150);
+    const a = 1 - Math.exp(-dt / 135);
     x += (tx - x) * a; y += (ty - y) * a;
     const moving = Math.abs(tx - x) + Math.abs(ty - y) > .002;
     if (!moving) { x = tx; y = ty; }
@@ -143,8 +186,11 @@
       src.width = W; src.height = H;
       const sc = src.getContext('2d', {willReadFrequently:true});
       sc.drawImage(image, 0, 0, W, H);
-      patches = [{cx:309,left:265,right:343},{cx:426,left:388,right:469}].map(e => {
-        const p = {...e, x:e.cx-53,y:261,w:106,h:100};
+      patches = eyes.map(e => {
+        const p = {...e, x:Math.floor(e.cx-53),y:261,w:107,h:100};
+        p.leftSample=bounds(p,p.cx-25);
+        p.rightSample=bounds(p,p.cx+25);
+        p.scratch=new Uint8ClampedArray(12);
         p.source = sc.getImageData(p.x,p.y,p.w,p.h).data;
         p.output = ctx.createImageData(p.w,p.h);
         return p;
