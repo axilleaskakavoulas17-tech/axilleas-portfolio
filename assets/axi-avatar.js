@@ -44,8 +44,13 @@
   // to the surrounding tissue. Never taper the displacement across the pupil.
   const taper = (v, inner, outer) => 1 - smooth((Math.abs(v) - inner) / (outer - inner));
   function gazeOffset(x, y) {
-    const n = Math.max(1, Math.hypot(x, y));
-    return {dx: 4.6 * x / n, dy: 1.7 * y / n};
+    // Smooth rounded-square response. Diagonal gaze retains more vertical
+    // travel without letting either iris leave its safe displacement range.
+    x = clamp(x, -1, 1); y = clamp(y, -1, 1);
+    return {
+      dx: 4.6 * x * Math.sqrt(1 - .32 * y * y),
+      dy: 2.2 * y * Math.sqrt(1 - .32 * x * x)
+    };
   }
   function gazeSample(p, X, Y, dx, dy) {
     const cx = p.cx + dx, cy = 320 + dy;
@@ -96,7 +101,7 @@
     if (!enabled()) { last = 0; return; }
     const dt = last ? Math.min(50, now - last) : 16.67;
     last = now;
-    const a = 1 - Math.exp(-dt / 180);
+    const a = 1 - Math.exp(-dt / 150);
     x += (tx - x) * a; y += (ty - y) * a;
     const moving = Math.abs(tx - x) + Math.abs(ty - y) > .002;
     if (!moving) { x = tx; y = ty; }
