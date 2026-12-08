@@ -90,6 +90,7 @@
   // Remove editorial overlines, while preserving meaningful navigation and hero context.
   main.querySelectorAll('p.eyebrow').forEach(n=>{
     const label=n.textContent.trim();
+    if (/^(LAB\s*\/\s*LIBRARY|\d+\s*\/\s*EXPLORE|CONTINUE\s*\/\s*EXPLORE)$/i.test(label)) return;
     if (/^(PROJECT INDEX\s*\/|PROFILE\s*\/|CONTACT\s*\/|EXPLORE\s*\/|LIBRARY\s*\/|HARDWARE\s*\/|TECHNICAL\s*\/|INTERACTIVE MODEL\s*\/|NODE\s*\/|\d+\s*\/|AXI\s*\/\s*(PROFILE|INTERACTIVE EDITION|STUDIO|CAPABILITIES|APPROACH|HARDWARE|CONNECT))/i.test(label)) n.remove();
   });
   // Safety net for older cached project markup.
