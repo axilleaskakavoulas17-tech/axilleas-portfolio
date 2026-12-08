@@ -1,0 +1,6 @@
+# Effective when hosted at the root of a dedicated domain. On a GitHub Pages
+# project subpath, the host-root robots.txt is authoritative.
+User-agent: *
+Allow: /
+
+Sitemap: https://axilleaskakavoulas17-tech.github.io/axilleas-portfolio/sitemap.xml
