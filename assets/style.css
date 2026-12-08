@@ -60,5 +60,5 @@ html[data-theme="light"] .axi-global-cursor-glow {
 
 /* Clean project editorial labels and prevent a flash of older cached sections. */
 main .buildpanel:has([data-en="Starter snippet"]),main section:has(>h2 [data-en="Interactive block diagram"]),[data-axi-playground]{display:none!important}
-main .pagehead>.eyebrow,main .sectionhead .eyebrow:not(:has(.dot)){display:none}
+main .pagehead>.eyebrow{display:none}
 main .sectionhead:has(>[data-en="Two completed projects and one current direction in development."]){gap:0}
