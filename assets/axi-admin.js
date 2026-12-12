@@ -1,56 +1,152 @@
 'use strict';
 const byId=id=>document.getElementById(id);
-const status=byId('status'), login=byId('login'), dashboard=byId('dashboard');
-const buttons=[byId('signin'),byId('enroll'),byId('logout')];
-let timer, busy=false;
-const messages={disabled:'Η πρόσβαση δεν έχει ενεργοποιηθεί.',device_not_accepted:'Το κλειδί δεν έγινε δεκτό. Χρησιμοποίησε τοπικό Windows Hello, χωρίς συγχρονισμό.',try_later:'Πάρα πολλές προσπάθειες. Δοκίμασε αργότερα.',denied:'Η πρόσβαση απορρίφθηκε.',unavailable:'Η υπηρεσία δεν είναι διαθέσιμη.',login_required:'Χρειάζεται σύνδεση.'};
+const message=byId('status'), login=byId('login'), dashboard=byId('dashboard'), editor=byId('editor');
+const fields=['slug','lang','category','status','sort_order','title','description','seo_title','seo_description'];
+const field=k=>byId(k==='status'?'project-status':k);
+let timer, ticker, deadline=0, busy=false, generation=0, logged=false, rows={published:[],drafts:[]}, writing=false,publishing=false, revision=0,dirty=false;
+const messages={disabled:'Η πρόσβαση δεν έχει ενεργοποιηθεί.',device_not_accepted:'Χρησιμοποίησε τοπικό Windows Hello, χωρίς συγχρονισμό.',try_later:'Πάρα πολλές προσπάθειες. Δοκίμασε αργότερα.',denied:'Η πρόσβαση απορρίφθηκε.',unavailable:'Η υπηρεσία δεν είναι διαθέσιμη. Έλεγξε τη βάση και τις ρυθμίσεις.',login_required:'Η συνεδρία έληξε. Συνδέσου ξανά.',cms_read_only:'Η επεξεργασία είναι απενεργοποιημένη.',publish_disabled:'Η δημοσίευση είναι απενεργοποιημένη.',invalid_content:'Έλεγξε τα πεδία και τις δύο γλωσσικές εκδόσεις.',conflict:'Το περιεχόμενο άλλαξε ή η συνεδρία έληξε. Ανανέωσε πριν επαναλάβεις.',browser:'Χρειάζεται ενημερωμένος Chrome ή Edge.'};
 async function api(action,fields={}){
-  const res=await fetch('/api/admin',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
-  const data=await res.json();
-  if(!res.ok||!data.ok)throw Error(data.error||'unavailable');
-  return data;
+ const gen=generation;
+ const res=await fetch('/api/admin',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
+ const data=await res.json();
+ if(gen!==generation)throw Error('stale');
+ if(!res.ok||!data.ok){if(logged&&(res.status===401||data.error==='disabled'))locked();throw Error(data.error||'unavailable');}
+ return data;
 }
 function locked(){
-  clearTimeout(timer);
-  byId('published').textContent='';
-  byId('drafts').textContent='';
-  dashboard.hidden=true;login.hidden=false;
+ generation++;logged=false;clearTimeout(timer);clearInterval(ticker);rows={published:[],drafts:[]};writing=false;publishing=false;dirty=false;revision=0;
+ editor.reset();editor.hidden=true;byId('preview-box').hidden=true;
+ for(const id of ['published','drafts','entries','preview-title','preview-description','preview-seo','preview-meta','editor-note','editor-title','release-note','session','mode'])byId(id).textContent='';
+ byId('search').value='';byId('category-filter').value='';byId('secret').value='';
+ byId('project-list').replaceChildren();byId('history-body').replaceChildren();
+ dashboard.hidden=true;login.hidden=false;byId('shell').classList.remove('unlocked');
 }
-async function show(){
-  const data=await api('dashboard');
-  byId('published').textContent='Δημοσιευμένα projects: '+data.published.projects+' ('+data.published.entries+' γλωσσικές εγγραφές)';
-  byId('drafts').textContent='Πρόχειρα projects: '+data.drafts.projects+' ('+data.drafts.entries+' εγγραφές)';
-  login.hidden=true;dashboard.hidden=false;
-  clearTimeout(timer);
-  timer=setTimeout(()=>{locked();status.textContent='Η συνεδρία έληξε.';},Math.max(0,data.sessionSeconds)*1000);
+function clock(){
+ const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+ byId('session').textContent='SESSION '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+ if(!seconds){locked();message.textContent='Η συνεδρία έληξε.';}
 }
 function compatible(){
-  if(!window.isSecureContext||!window.PublicKeyCredential||!PublicKeyCredential.parseCreationOptionsFromJSON||!PublicKeyCredential.parseRequestOptionsFromJSON||!PublicKeyCredential.prototype.toJSON)throw Error('browser');
+ if(!window.isSecureContext||!window.PublicKeyCredential||!PublicKeyCredential.parseCreationOptionsFromJSON||!PublicKeyCredential.parseRequestOptionsFromJSON||!PublicKeyCredential.prototype.toJSON)throw Error('browser');
 }
 async function run(fn){
-  if(busy)return;
-  busy=true;buttons.forEach(b=>b.disabled=true);status.textContent='';
-  try{await fn();}catch(e){status.textContent=messages[e.message]||(e.message==='browser'?'Χρειάζεται ενημερωμένος Chrome ή Edge.':'Η ενέργεια δεν ολοκληρώθηκε.');}
-  finally{busy=false;buttons.forEach(b=>b.disabled=false);}
+ if(busy)return;busy=true;message.textContent='';
+ document.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{await fn();}catch(e){if(e.message!=='stale')message.textContent=messages[e.message]||'Η ενέργεια δεν ολοκληρώθηκε.';}
+ finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);updateControls();}
+}
+function updateControls(){
+ byId('save-draft').disabled=!writing||busy;
+ byId('new-project').disabled=!writing||busy;
+ byId('publish').disabled=!publishing||busy||dirty;
+}
+function switchView(name){
+ const titles={overview:'Επισκόπηση',projects:'Projects & SEO',history:'Ιστορικό',backup:'Αντίγραφα'};
+ if(!titles[name])return;
+ byId('page-title').textContent=titles[name];
+ document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!=='view-'+name);
+ document.querySelectorAll('[data-view]').forEach(x=>{if(x.dataset.view===name)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
+}
+const find=(set,slug,lang)=>rows[set].find(x=>x.slug===slug&&x.lang===lang);
+function loadEditor(slug,lang,blank=false){
+ if(dirty&&!window.confirm('Να απορριφθούν οι μη αποθηκευμένες αλλαγές;'))return;
+ const draft=find('drafts',slug,lang),pub=find('published',slug,lang);
+ const item=blank?null:draft||pub;
+ for(const k of fields)field(k).value=item?.[k]??({slug,lang,category:'software',status:'concept',sort_order:0}[k]??'');
+ field('slug').readOnly=!blank;field('lang').disabled=!blank;
+ revision=draft?.revision||0;dirty=false;editor.hidden=false;byId('preview-box').hidden=true;
+ byId('editor-title').textContent=blank?'Νέο project':slug+' / '+lang.toUpperCase();
+ byId('editor-note').textContent=draft?'Draft · revision '+revision:pub?'Δημοσιευμένη έκδοση · νέα αλλαγή αποθηκεύεται ως draft':'Νέα γλωσσική έκδοση';
+ updateControls();
+}
+function renderList(){
+ const q=byId('search').value.trim().toLowerCase(),cat=byId('category-filter').value;
+ const slugs=[...new Set([...rows.published,...rows.drafts].map(x=>x.slug))];
+ const root=byId('project-list');root.replaceChildren();
+ for(const slug of slugs){
+   const all=[...rows.published,...rows.drafts].filter(x=>x.slug===slug);
+   if(cat&&!all.some(x=>x.category===cat))continue;
+   if(q&&!all.some(x=>(x.title+' '+x.slug).toLowerCase().includes(q)))continue;
+   const box=document.createElement('article');box.className='project-row';
+   const title=document.createElement('strong');title.textContent=(all.find(x=>x.lang==='el')||all[0]).title;box.append(title);
+   const detail=document.createElement('small');detail.textContent=slug+' · '+all[0].category;box.append(detail);
+   const actions=document.createElement('div');
+   for(const lang of ['el','en']){
+     const d=find('drafts',slug,lang),p=find('published',slug,lang);
+     const btn=document.createElement('button');btn.type='button';btn.textContent=lang.toUpperCase()+' · '+(d?'Draft':p?'Published':'Νέο');
+     btn.disabled=busy||(!d&&!p&&!writing);btn.addEventListener('click',()=>{if(!busy)loadEditor(slug,lang);});actions.append(btn);
+   }
+   box.append(actions);root.append(box);
+ }
+ if(!root.childElementCount)root.textContent='Δεν βρέθηκαν projects.';
+}
+async function loadContent(){
+ const data=await api('cms-list');rows={published:data.published,drafts:data.drafts};writing=data.writing;publishing=data.publishing;
+ byId('published').textContent=new Set(rows.published.map(x=>x.slug)).size;
+ byId('drafts').textContent=new Set(rows.drafts.map(x=>x.slug)).size;
+ byId('entries').textContent=rows.published.length;
+ byId('mode').textContent=publishing?'Publish enabled':writing?'Draft editing':'Read only';
+ byId('release-note').textContent=publishing?'Δημοσίευση στη βάση και στο API. Οι στατικές σελίδες απαιτούν ξεχωριστή σύνδεση.':writing?'Μπορείς να αποθηκεύεις drafts. Η δημοσίευση στο API παραμένει κλειδωμένη.':'Η διαχείριση είναι μόνο ανάγνωση μέχρι την έγκριση ασφαλείας.';
+ renderList();updateControls();
+}
+async function show(){
+ const data=await api('dashboard');
+ await loadContent();
+ logged=true;login.hidden=true;dashboard.hidden=false;byId('shell').classList.add('unlocked');switchView('overview');
+ clearTimeout(timer);clearInterval(ticker);deadline=Date.now()+Math.max(0,data.sessionSeconds-2)*1000;
+ clock();if(!logged)return;ticker=setInterval(clock,1000);timer=setTimeout(()=>{locked();message.textContent='Η συνεδρία έληξε.';},Math.max(0,deadline-Date.now()));
+}
+function readEditor(){
+ const out={expectedRevision:revision};
+ for(const k of fields)out[k]=k==='sort_order'?Number(field(k).value):field(k).value.trim();
+ return out;
+}
+async function history(){
+ const data=await api('cms-activity'), root=byId('history-body');root.replaceChildren();
+ for(const r of data.activity){const tr=document.createElement('tr');for(const k of ['occurred_at','action','slug','lang','revision']){const td=document.createElement('td');td.textContent=r[k];tr.append(td);}root.append(tr);}
+ if(!root.childElementCount){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='Δεν υπάρχουν ακόμη καταγεγραμμένες αλλαγές.';tr.append(td);root.append(tr);}
 }
 byId('enroll').addEventListener('click',()=>run(async()=>{
-  compatible();
-  const field=byId('secret'), secret=field.value.trim();field.value='';
-  const {id,options}=await api('enroll-options',{secret});
-  const credential=await navigator.credentials.create({publicKey:PublicKeyCredential.parseCreationOptionsFromJSON(options)});
-  await api('enroll-verify',{id,secret,credential:credential.toJSON()});
-  status.textContent='Το κλειδί καταχωρήθηκε. Αφαίρεσε το μυστικό από το Cloudflare και μετά συνδέσου.';
+ compatible();const input=byId('secret'),secret=input.value.trim();input.value='';
+ const {id,options}=await api('enroll-options',{secret});
+ const credential=await navigator.credentials.create({publicKey:PublicKeyCredential.parseCreationOptionsFromJSON(options)});
+ await api('enroll-verify',{id,secret,credential:credential.toJSON()});
+ message.textContent='Το κλειδί καταχωρήθηκε. Αφαίρεσε το μυστικό από το Cloudflare και μετά συνδέσου.';
 }));
 byId('signin').addEventListener('click',()=>run(async()=>{
-  compatible();
-  const {id,options}=await api('login-options');
-  const credential=await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)});
-  await api('login-verify',{id,credential:credential.toJSON()});
-  await show();status.textContent='Η σύνδεση ολοκληρώθηκε.';
+ compatible();const {id,options}=await api('login-options');
+ const credential=await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)});
+ await api('login-verify',{id,credential:credential.toJSON()});await show();
+ if(logged)message.textContent='Η σύνδεση ολοκληρώθηκε.';
 }));
-byId('logout').addEventListener('click',()=>run(async()=>{
-  try{await api('logout');status.textContent='Αποσυνδέθηκες.';}
-  finally{locked();}
+byId('logout').addEventListener('click',()=>run(async()=>{try{await api('logout');message.textContent='Αποσυνδέθηκες.';}finally{locked();}}));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{switchView(b.dataset.view);if(b.dataset.view==='history')run(history);}));
+byId('open-projects').addEventListener('click',()=>switchView('projects'));
+byId('search').addEventListener('input',renderList);byId('category-filter').addEventListener('change',renderList);
+byId('new-project').addEventListener('click',()=>loadEditor('','el',true));
+byId('refresh').addEventListener('click',()=>{if(dirty&&!window.confirm('Να απορριφθούν οι μη αποθηκευμένες αλλαγές;'))return;run(async()=>{await loadContent();dirty=false;editor.hidden=true;byId('preview-box').hidden=true;});});
+editor.addEventListener('input',()=>{dirty=true;byId('preview-box').hidden=true;updateControls();});
+editor.addEventListener('submit',e=>{e.preventDefault();if(!writing||!editor.reportValidity())return;run(async()=>{
+ const draft=readEditor();
+ // New form may not overwrite an existing draft even if the slug is reused.
+ await api('cms-save',{draft});dirty=false;await loadContent();loadEditor(draft.slug,draft.lang);message.textContent='Το draft αποθηκεύτηκε.';
+});});
+byId('preview').addEventListener('click',()=>{const d=readEditor();for(const [id,k] of [['preview-title','title'],['preview-description','description'],['preview-seo','seo_title'],['preview-meta','seo_description']])byId(id).textContent=d[k];byId('preview-box').hidden=false;});
+byId('publish').addEventListener('click',()=>run(async()=>{
+ if(!publishing||dirty)return;
+ const slug=field('slug').value, en=find('drafts',slug,'en'),el=find('drafts',slug,'el');
+ if(!en||!el)throw Error('invalid_content');
+ if(!window.confirm('Δημοσίευση και των δύο αποθηκευμένων γλωσσικών εκδόσεων στη βάση και στο API;'))return;
+ compatible();const publication={slug,draftEn:en.revision,draftEl:el.revision,publishedEn:find('published',slug,'en')?.revision||0,publishedEl:find('published',slug,'el')?.revision||0};
+ const {id,options}=await api('cms-publish-options',{publication});
+ const credential=await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)});
+ await api('cms-publish',{id,publication,credential:credential.toJSON()});await loadContent();message.textContent='Δημοσιεύτηκαν και οι δύο γλώσσες στο API.';
+}));
+byId('load-history').addEventListener('click',()=>run(history));
+byId('export').addEventListener('click',()=>run(async()=>{
+ const data=await api('cms-list');
+ const blob=new Blob([JSON.stringify({format:'axi-content-v1',exportedAt:new Date().toISOString(),published:data.published,drafts:data.drafts},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='axi-content-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);message.textContent='Το αντίγραφο περιεχομένου δημιουργήθηκε.';
 }));
 window.addEventListener('pagehide',locked);
-window.addEventListener('pageshow',()=>{locked();});
+window.addEventListener('pageshow',locked);
