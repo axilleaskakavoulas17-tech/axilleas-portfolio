@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {validJPEG,saveImage,uploadedCatalog,readImage,readBounded,MAX_IMAGE,uploadPath} from '../lib/axi-media.js';
 import {builderSettings,saveBuilder,publishBuilder,builderPreview,embedPreviewImages} from '../lib/axi-builder.js';
 import {onRequest} from '../functions/api/media.js';
-const image=Uint8Array.from(Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDGooorzz4U/9k=','base64'));
+const image=Uint8Array.from(Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDGooorzz4U/9k=','base64'));
 const t=1000,session='test-session',origin='https://axilleas.pages.dev';
 function setup(){
  const sql=new DatabaseSync(':memory:');
@@ -53,4 +53,16 @@ test('upload API rejects disabled, anonymous, cross origin and read-only request
  const token='A'.repeat(43),hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('base64url');
  const {sql,db:db2}=setup();sql.prepare('INSERT INTO axi_owner_session VALUES(?,?,?)').run(hash,'credential',Math.floor(Date.now()/1000)+1800);
  assert.equal((await onRequest({request:req(origin,'__Host-axi_owner='+token),env:{...env,DB:db2,AXI_CMS_WRITE_ENABLED:'0'}})).status,403);
+});
+
+test('authenticated upload API returns an image visible privately, not anonymously',async()=>{
+ const {sql,db}=setup(),token='B'.repeat(43),hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('base64url');
+ sql.prepare('INSERT INTO axi_owner_session VALUES(?,?,?)').run(hash,'credential',Math.floor(Date.now()/1000)+1800);
+ const cookie='__Host-axi_owner='+token,env={DB:db,AXI_MEDIA_UPLOAD_ENABLED:'1',AXI_ADMIN_ENABLED:'1',AXI_CMS_WRITE_ENABLED:'1'};
+ const res=await onRequest({request:new Request(origin+'/api/media',{method:'POST',headers:{Origin:origin,'Content-Type':'image/jpeg',Cookie:cookie},body:image}),env});
+ assert.equal(res.status,200);const data=await res.json();assert.ok(data.ok);
+ const privateImage=await onRequest({request:new Request(origin+data.path,{headers:{Cookie:cookie}}),env});
+ assert.equal(privateImage.status,200);assert.equal(privateImage.headers.get('Content-Type'),'image/jpeg');assert.match(privateImage.headers.get('Cache-Control'),/no-store/);
+ assert.deepEqual(new Uint8Array(await privateImage.arrayBuffer()),image);
+ assert.equal((await onRequest({request:new Request(origin+data.path),env})).status,404);
 });
