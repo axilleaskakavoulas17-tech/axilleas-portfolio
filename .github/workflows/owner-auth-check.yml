@@ -7,6 +7,10 @@ on:
       - 'tests/owner-auth.test.js'
       - 'tests/axi-cms.test.js'
       - 'lib/axi-cms.js'
+      - 'lib/axi-public.js'
+      - 'functions/_middleware.js'
+      - '_routes.json'
+      - 'tests/axi-public.test.js'
       - 'migrations/0003_cms.sql'
       - 'package.json'
       - 'package-lock.json'
@@ -28,4 +32,4 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm audit --audit-level=high
       - run: npm test
-      - run: node --check assets/axi-admin.js && node --check sw.js && node --check functions/api/admin.js && node --check lib/axi-cms.js
+      - run: node --check assets/axi-admin.js && node --check sw.js && node --check functions/api/admin.js && node --check lib/axi-cms.js && node --check lib/axi-public.js && node --check functions/_middleware.js

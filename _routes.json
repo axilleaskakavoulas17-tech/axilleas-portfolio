@@ -1,7 +1,17 @@
 {
   "version": 1,
   "include": [
-    "/api/*"
+    "/api/*",
+    "/",
+    "/index",
+    "/index.html",
+    "/software",
+    "/software.html",
+    "/hardware",
+    "/hardware.html",
+    "/explorer",
+    "/explorer.html",
+    "/projects/*"
   ],
   "exclude": []
 }

@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test tests/owner-auth.test.js tests/axi-cms.test.js"
+    "test": "node --test tests/owner-auth.test.js tests/axi-cms.test.js tests/axi-public.test.js"
   },
   "dependencies": {
     "@simplewebauthn/server": "14.2.0"
