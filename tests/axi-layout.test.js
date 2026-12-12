@@ -57,3 +57,12 @@ test('layout endpoints reject unauthenticated, foreign origin and disabled write
   const r=await onRequest({request:req(a,undefined,'__Host-axi_owner='+'A'.repeat(43)),env:{DB:db,AXI_ADMIN_ENABLED:'1'}});assert.equal(r.status,403);
  }
 });
+
+test('gallery layout can reorder sections without hiding its fixed heading',async()=>{
+ const base=defaultLayout('gallery');assert.equal(base.length,3);
+ const [head,tour,live]=base,items=[head,live,tour];
+ assert.ok(validLayout('gallery',items));assert.equal(validLayout('gallery',[{...head,visible:false},live,tour]),null);
+ const html='<main><section>Heading</section><!--AXI-LAYOUT:START--><!--AXI-LAYOUT:tour--><section>Tour</section><!--AXI-LAYOUT:live--><section>Live</section><!--AXI-LAYOUT:END--></main>';
+ assert.equal(reorderHTML(html,'gallery',items),'<main><section>Heading</section><section>Live</section><section>Tour</section></main>');
+ const {db}=setup();assert.equal((await saveLayout(db,session,t,{page:'gallery',items,expectedRevision:0})).revision,1);
+});
