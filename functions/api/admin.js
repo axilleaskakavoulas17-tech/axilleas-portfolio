@@ -122,7 +122,7 @@ export async function onRequest({request,env}) {
       const session=await active(db,request);
       if(!session)return fail(401,'login_required');
       const writing=env.AXI_CMS_WRITE_ENABLED==='1'&&!env.AXI_ENROLLMENT_SECRET;
-      const publishing=writing&&env.AXI_CMS_PUBLISH_ENABLED==='1';
+      const publishing=writing&&env.AXI_CMS_PUBLISH_ENABLED==='1'&&env.AXI_DYNAMIC_ENABLED==='1';
       if(data.action==='cms-list'){
         const rows=await listContent(db);
         return reply({ok:true,...rows,writing,publishing});
