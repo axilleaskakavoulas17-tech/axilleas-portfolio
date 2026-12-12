@@ -56,7 +56,11 @@ function updateControls(){
  byId('layout-publish').disabled=busy||!layoutData?.publishing||layoutDirty||!layoutData?.draft;
  byId('builder-add').disabled=busy||!builderData?.writing||builderBlocks.length>=12;
  byId('builder-save').disabled=busy||!builderData?.writing;
- byId('builder-publish').disabled=busy||!builderData?.publishing||builderDirty||!builderRow('draft');
+ byId('builder-publish').disabled=busy||!builderData?.publishing||builderDirty||!builderRow('draft')||!!builderRow('draft')?.withdrawn;
+ byId('builder-archive').disabled=busy||!builderData?.writing||builderDirty||!builderRow('draft')||!!builderRow('draft')?.withdrawn;
+ byId('builder-withdraw').disabled=busy||!builderData?.publishing||builderDirty||!builderRow('published')||!!builderRow('published')?.withdrawn;
+ byId('builder-recover').disabled=busy||!builderData?.writing||builderDirty||!builderRow('draft')?.withdrawn;
+ byId('builder-render').disabled=busy||!builderData;
  byId('navigation-add').disabled=busy||!navigationData?.writing||navigationLinks.length>=10;
  byId('navigation-reset').disabled=busy||!navigationData?.writing;
  byId('navigation-save').disabled=busy||!navigationData?.writing;
@@ -353,7 +357,9 @@ byId('export-layout').addEventListener('click',()=>run(async()=>{
 resetLayout();
 
 function builderRow(stage){return builderData?.rows.find(r=>r.slug===builderSlug&&r.stage===stage);}
+function clearBuilderFrame(){const f=byId('builder-frame');f.removeAttribute('srcdoc');byId('builder-frame-wrap').hidden=true;}
 function resetBuilder(){
+ clearBuilderFrame();
  builderData=null;builderBlocks=[];builderSlug='';builderDirty=false;builderDrag=-1;
  byId('builder-form').reset();byId('builder-picker').replaceChildren(new Option('Νέα σελίδα',''));byId('builder-blocks').replaceChildren();byId('builder-preview').replaceChildren();byId('builder-state').textContent='';
 }
@@ -377,10 +383,10 @@ function previewBuilder(){
   else add(block,b.type==='heading'?'h3':'p',b.text[lang]||'—').className=b.type==='button'?'builder-button-preview':'';
  }
 }
-function builderChanged(){builderDirty=true;previewBuilder();updateControls();}
+function builderChanged(){clearBuilderFrame();builderDirty=true;previewBuilder();updateControls();}
 function moveBlock(from,to){
  if(!builderData?.writing||busy||from<0||to<0||from>=builderBlocks.length||to>=builderBlocks.length||from===to)return;
- const [b]=builderBlocks.splice(from,1);builderBlocks.splice(to,0,b);builderDirty=true;renderBuilderBlocks();
+ const [b]=builderBlocks.splice(from,1);builderBlocks.splice(to,0,b);clearBuilderFrame();builderDirty=true;renderBuilderBlocks();
 }
 function renderBuilderBlocks(){
  const root=byId('builder-blocks');root.replaceChildren();
@@ -407,12 +413,13 @@ function renderBuilderBlocks(){
  previewBuilder();updateControls();
 }
 function selectBuilder(slug){
+ clearBuilderFrame();
  builderSlug=slug;builderDirty=false;byId('builder-picker').value=slug;
  const r=builderRow('draft')||builderRow('published'),s=r?.settings||{title:{el:'',en:''},description:{el:'',en:''},blocks:[]};
  byId('builder-slug').value=slug;byId('builder-slug').readOnly=!!slug||!builderData.writing;
  for(const k of ['title','description'])for(const l of ['el','en']){const el=byId('builder-'+k+'-'+l);el.value=s[k][l];el.readOnly=!builderData.writing;}
  for(const [k,v] of Object.entries(builderDesignDefaults)){const el=byId('builder-'+k);el.value=s.design?.[k]||v;el.disabled=!builderData.writing;}
- builderBlocks=s.blocks.map(b=>({...b,text:{...b.text}}));byId('builder-state').textContent=(builderData.publishing?'Δημοσίευση ενεργή':builderData.writing?'Μόνο drafts':'Read only')+' · '+(r?'Revision '+r.revision:'Νέα σελίδα');renderBuilderBlocks();
+ builderBlocks=s.blocks.map(b=>({...b,text:{...b.text}}));byId('builder-state').textContent=(builderData.publishing?'Δημοσίευση ενεργή':builderData.writing?'Μόνο drafts':'Read only')+' · '+(r?'Revision '+r.revision:'Νέα σελίδα')+' · '+(builderRow('draft')?.withdrawn?'Αρχειοθετημένο draft':builderRow('draft')?'Ενεργό draft':'Χωρίς draft')+' · '+(builderRow('published')?.withdrawn?'Αποσυρμένο':builderRow('published')?'Δημοσιευμένο':'Μη δημοσιευμένο');renderBuilderBlocks();
 }
 async function loadBuilder(slug=builderSlug){
  builderData=await api('builder-list');const picker=byId('builder-picker');picker.replaceChildren(new Option('Νέα σελίδα',''));
@@ -422,7 +429,7 @@ async function loadBuilder(slug=builderSlug){
 byId('builder-picker').addEventListener('change',()=>{if(busy||builderDirty&&!window.confirm('Να απορριφθούν οι μη αποθηκευμένες αλλαγές;')){byId('builder-picker').value=builderSlug;return;}selectBuilder(byId('builder-picker').value);});
 byId('builder-load').addEventListener('click',()=>{if(!builderDirty||window.confirm('Να απορριφθούν οι μη αποθηκευμένες αλλαγές;'))run(()=>loadBuilder());});
 for(const k of ['slug','title-el','title-en','description-el','description-en'])byId('builder-'+k).addEventListener('input',builderChanged);
-byId('builder-lang').addEventListener('change',previewBuilder);byId('builder-device').addEventListener('change',previewBuilder);
+byId('builder-lang').addEventListener('change',()=>{clearBuilderFrame();previewBuilder();});byId('builder-device').addEventListener('change',()=>{byId('builder-frame-wrap').dataset.device=byId('builder-device').value;previewBuilder();});byId('builder-theme').addEventListener('change',clearBuilderFrame);
 for(const k of Object.keys(builderDesignDefaults))byId('builder-'+k).addEventListener('change',builderChanged);
 byId('builder-add').addEventListener('click',()=>{if(!builderData?.writing||busy||builderBlocks.length>=12)return;const type=byId('builder-type').value;builderBlocks.push({type,text:{el:'',en:''},...(['image','button'].includes(type)?{path:''}:{})});builderDirty=true;renderBuilderBlocks();});
 byId('builder-form').addEventListener('submit',e=>{e.preventDefault();if(!builderData?.writing)return;run(async()=>{
@@ -431,7 +438,7 @@ byId('builder-form').addEventListener('submit',e=>{e.preventDefault();if(!builde
  await api('builder-save',{draft:{slug,settings:builderValue(),expectedRevision:builderRow('draft')?.revision||0}});await loadBuilder(slug);message.textContent='Η νέα σελίδα αποθηκεύτηκε ως draft.';
 });});
 byId('builder-publish').addEventListener('click',()=>run(async()=>{
- if(!builderData?.publishing||builderDirty||!builderRow('draft'))return;if(!window.confirm('Δημοσίευση της αποθηκευμένης σελίδας;'))return;compatible();
+ if(!builderData?.publishing||builderDirty||!builderRow('draft')||builderRow('draft').withdrawn)return;if(!window.confirm('Δημοσίευση της αποθηκευμένης σελίδας;'))return;compatible();
  const publication={slug:builderSlug,draftRevision:builderRow('draft').revision,publishedRevision:builderRow('published')?.revision||0};
  const {id,options}=await api('builder-publish-options',{publication});const credential=await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)});
  await api('builder-publish',{id,publication,credential:credential.toJSON()});await loadBuilder(builderSlug);message.textContent='Η σελίδα δημοσιεύτηκε στο /p/'+builderSlug;
@@ -505,3 +512,29 @@ byId('export-navigation').addEventListener('click',()=>run(async()=>{
  const data=await api('navigation-list'),blob=new Blob([JSON.stringify({format:'axi-navigation-v1',draft:data.draft,published:data.published},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='axi-navigation.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }));
 resetNavigation();
+
+async function lifecycleBuilder(operation){
+ const row=builderRow(operation==='archive-draft'?'draft':'published');
+ if(!row||row.withdrawn||builderDirty||!builderData?.writing||operation==='withdraw-page'&&!builderData.publishing)return;
+ if(!window.confirm(operation==='archive-draft'?'Αρχειοθέτηση του draft χωρίς διαγραφή;':'Απόσυρση της δημοσιευμένης σελίδας; Θα πάψει να είναι δημόσια διαθέσιμη.'))return;
+ compatible();const publication={slug:builderSlug,operation,revision:row.revision};
+ const {id,options}=await api('builder-lifecycle-options',{publication});
+ const credential=await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)});
+ await api('builder-lifecycle',{id,publication,credential:credential.toJSON()});await loadBuilder(builderSlug);
+ message.textContent=operation==='archive-draft'?'Το draft αρχειοθετήθηκε.':'Η σελίδα αποσύρθηκε. Το περιεχόμενο διατηρήθηκε.';
+}
+byId('builder-archive').addEventListener('click',()=>run(()=>lifecycleBuilder('archive-draft')));
+byId('builder-withdraw').addEventListener('click',()=>run(()=>lifecycleBuilder('withdraw-page')));
+byId('builder-recover').addEventListener('click',()=>run(async()=>{
+ const row=builderRow('draft');if(!row?.withdrawn||!builderData?.writing||builderDirty)return;
+ if(!window.confirm('Επαναφορά του αρχειοθετημένου draft;'))return;
+ await api('builder-save',{draft:{slug:builderSlug,settings:row.settings,expectedRevision:row.revision}});
+ await loadBuilder(builderSlug);message.textContent='Το draft επανήλθε χωρίς δημοσίευση.';
+}));
+byId('builder-render').addEventListener('click',()=>run(async()=>{
+ if(!builderData)return;
+ const slug=byId('builder-slug').value,settings=builderValue(),lang=byId('builder-lang').value,theme=byId('builder-theme').value;
+ const {html}=await api('builder-preview',{slug,settings,lang,theme});
+ const wrap=byId('builder-frame-wrap');wrap.dataset.device=byId('builder-device').value;byId('builder-frame').srcdoc=html;wrap.hidden=false;
+ message.textContent='Ιδιωτική προεπισκόπηση. Δεν έγινε δημοσίευση.';
+}));
