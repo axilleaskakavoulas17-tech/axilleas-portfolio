@@ -11,3 +11,6 @@
   Permissions-Policy: publickey-credentials-get=(self), publickey-credentials-create=(self)
 /assets/axi-admin.*
   Cache-Control: no-store
+
+/assets/axi-editor-history.js
+  Cache-Control: no-store
