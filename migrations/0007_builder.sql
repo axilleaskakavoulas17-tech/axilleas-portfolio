@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS axi_builder (
  slug TEXT NOT NULL,
  stage TEXT NOT NULL CHECK(stage IN ('draft','published')),
  settings TEXT NOT NULL CHECK(length(settings)<=24000),
+ withdrawn INTEGER NOT NULL DEFAULT 0 CHECK(withdrawn IN (0,1)),
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>=1),
  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  PRIMARY KEY(slug,stage)
