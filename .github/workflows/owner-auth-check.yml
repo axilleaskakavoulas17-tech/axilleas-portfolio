@@ -43,6 +43,8 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'assets/axi-admin.*'
+      - 'assets/axi-editor-history.js'
+      - 'tests/axi-editor-history.test.js'
       - 'assets/axi-avatar.*'
       - 'index.html'
       - 'admin.html'
@@ -64,4 +66,4 @@ jobs:
       - run: npm test
       - run: python3 -m unittest discover -s tests -p test_page_fields.py
       - run: python3 build_pages.py
-      - run: node --check assets/axi-avatar.js && node --check assets/axi-admin.js && node --check sw.js && node --check functions/api/admin.js && node --check lib/axi-cms.js && node --check lib/axi-public.js && node --check functions/_middleware.js && node --check lib/axi-pages.js && node --check lib/axi-navigation.js && node --check lib/axi-builder.js && node --check lib/axi-media.js && node --check functions/api/media.js && node --check lib/axi-layout.js && node --check lib/axi-appearance.js && node --check functions/api/appearance.js
+      - run: node --check assets/axi-avatar.js && node --check assets/axi-admin.js && node --check assets/axi-editor-history.js && node --check sw.js && node --check functions/api/admin.js && node --check lib/axi-cms.js && node --check lib/axi-public.js && node --check functions/_middleware.js && node --check lib/axi-pages.js && node --check lib/axi-navigation.js && node --check lib/axi-builder.js && node --check lib/axi-media.js && node --check functions/api/media.js && node --check lib/axi-layout.js && node --check lib/axi-appearance.js && node --check functions/api/appearance.js
