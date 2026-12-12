@@ -1,7 +1,9 @@
+import {createHistory,getTemplate} from './axi-editor-history.js';
 'use strict';
 const byId=id=>document.getElementById(id);
 const pageEditor=byId('page-editor');
 let navigationData=null,navigationLinks=[],navigationDirty=false;
+const builderHistory=createHistory(50);
 let builderPreviewEpoch=0,mediaUploadEnabled=false,builderSelected=null;
 let builderData=null,builderBlocks=[],builderSlug='',builderDirty=false,mediaData=null,builderDrag=-1;
 let layoutData=null,layoutItems=[],layoutPage=null,layoutDirty=false,dragId=null;
@@ -40,9 +42,9 @@ function compatible(){
 }
 async function run(fn){
  if(busy)return;busy=true;message.textContent='';
- document.querySelectorAll('button').forEach(b=>b.disabled=true);
+ document.querySelectorAll('button').forEach(b=>b.disabled=true);byId('view-builder').inert=true;
  try{await fn();}catch(e){if(e.message!=='stale')message.textContent=messages[e.message]||'Η ενέργεια δεν ολοκληρώθηκε.';}
- finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);if(layoutData)renderLayout();if(builderData)renderBuilderBlocks();if(navigationData)renderNavigation();updateControls();}
+ finally{busy=false;byId('view-builder').inert=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);if(layoutData)renderLayout();if(builderData)renderBuilderBlocks();if(navigationData)renderNavigation();updateControls();}
 }
 function updateControls(){
  byId('save-draft').disabled=!writing||busy;
@@ -62,6 +64,10 @@ function updateControls(){
  byId('builder-withdraw').disabled=busy||!builderData?.publishing||builderDirty||!builderRow('published')||!!builderRow('published')?.withdrawn;
  byId('builder-recover').disabled=busy||!builderData?.writing||builderDirty||!builderRow('draft')?.withdrawn;
  byId('builder-render').disabled=busy||!builderData;
+ byId('builder-undo').disabled=busy||!builderData?.writing||!builderHistory.canUndo;
+ byId('builder-redo').disabled=busy||!builderData?.writing||!builderHistory.canRedo;
+ byId('builder-history').disabled=busy||!builderData?.writing;
+ byId('builder-template-apply').disabled=busy||!builderData?.writing;
  byId('media-upload').disabled=busy||!mediaUploadEnabled;
  byId('navigation-add').disabled=busy||!navigationData?.writing||navigationLinks.length>=10;
  byId('navigation-reset').disabled=busy||!navigationData?.writing;
@@ -361,6 +367,7 @@ resetLayout();
 function builderRow(stage){return builderData?.rows.find(r=>r.slug===builderSlug&&r.stage===stage);}
 function clearBuilderFrame(){builderPreviewEpoch++;const f=byId('builder-frame');f.removeAttribute('srcdoc');byId('builder-frame-wrap').hidden=true;}
 function resetBuilder(){
+ builderHistory.clear();renderBuilderHistory();
  clearBuilderFrame();
  builderSelected=null;byId('builder-selection').textContent='Δεν έχει επιλεγεί στοιχείο.';
  builderData=null;builderBlocks=[];builderSlug='';builderDirty=false;builderDrag=-1;
@@ -371,6 +378,24 @@ const builderDesignDefaults={columns:'one',spacing:'normal',width:'original',mot
 function builderValue(){
  const pair=k=>Object.fromEntries(['el','en'].map(l=>[l,byId('builder-'+k+'-'+l).value]));
  return {title:pair('title'),description:pair('description'),blocks:builderBlocks,design:Object.fromEntries(Object.keys(builderDesignDefaults).map(k=>[k,byId('builder-'+k).value]))};
+}
+function builderSnapshot(){return {slug:byId('builder-slug').value,settings:builderValue()};}
+function renderBuilderHistory(){
+ const el=byId('builder-history');el.replaceChildren();
+ for(const h of builderHistory.list()){const option=new Option(h.label,h.index);option.selected=h.current;el.append(option);}
+ byId('builder-history-note').textContent=builderHistory.dirty?'Μη αποθηκευμένες αλλαγές · έως 50 καταστάσεις.':'Δεν υπάρχουν μη αποθηκευμένες αλλαγές. Το ιστορικό μηδενίζεται μετά την αποθήκευση ή την αλλαγή σελίδας.';
+}
+function recordBuilder(label){
+ builderHistory.record(builderSnapshot(),label);builderDirty=builderHistory.dirty;renderBuilderHistory();
+}
+function applyBuilderSnapshot(snapshot){
+ if(!snapshot)return;
+ clearBuilderFrame();const s=snapshot.settings;
+ byId('builder-slug').value=snapshot.slug;
+ for(const k of ['title','description'])for(const l of ['el','en'])byId('builder-'+k+'-'+l).value=s[k][l];
+ for(const [k,v] of Object.entries(builderDesignDefaults))byId('builder-'+k).value=s.design?.[k]||v;
+ builderBlocks=s.blocks.map(b=>({...b,text:{...b.text}}));builderSelected=null;
+ builderDirty=builderHistory.dirty;renderBuilderHistory();renderBuilderBlocks();
 }
 function selectVisualBlock(block,focus=false){
  if(!builderBlocks.includes(block))return;
@@ -405,17 +430,17 @@ function previewBuilder(){
  }
  syncVisualSelection();
 }
-function builderChanged(){clearBuilderFrame();builderDirty=true;previewBuilder();updateControls();}
+function builderChanged(){if(!builderData?.writing||busy)return;clearBuilderFrame();recordBuilder('Επεξεργασία');previewBuilder();updateControls();}
 function moveBlock(from,to){
  if(!builderData?.writing||busy||from<0||to<0||from>=builderBlocks.length||to>=builderBlocks.length||from===to)return;
- const [b]=builderBlocks.splice(from,1);builderBlocks.splice(to,0,b);builderSelected=b;clearBuilderFrame();builderDirty=true;renderBuilderBlocks();
+ const [b]=builderBlocks.splice(from,1);builderBlocks.splice(to,0,b);builderSelected=b;clearBuilderFrame();recordBuilder('Μετακίνηση block');renderBuilderBlocks();
 }
 function renderBuilderBlocks(){
  const root=byId('builder-blocks');root.replaceChildren();
  for(const [i,b] of builderBlocks.entries()){
   const row=document.createElement('div');row.className='builder-block';row.draggable=!!builderData?.writing;
   const h=document.createElement('strong');h.textContent=(i+1)+' · '+b.type;row.append(h);row.addEventListener('focusin',()=>selectVisualBlock(b));
-  for(const [label,action,disabled] of [['↑',()=>moveBlock(i,i-1),i===0],['↓',()=>moveBlock(i,i+1),i===builderBlocks.length-1],['Αντίγραφο',()=>{if(builderBlocks.length>=12)return;const copy={...b,text:{...b.text}};builderBlocks.splice(i+1,0,copy);builderSelected=copy;clearBuilderFrame();builderDirty=true;renderBuilderBlocks();},builderBlocks.length>=12],['Αφαίρεση',()=>{builderBlocks.splice(i,1);if(builderSelected===b)builderSelected=builderBlocks[Math.min(i,builderBlocks.length-1)]||null;clearBuilderFrame();builderDirty=true;renderBuilderBlocks();},false]]){
+  for(const [label,action,disabled] of [['↑',()=>moveBlock(i,i-1),i===0],['↓',()=>moveBlock(i,i+1),i===builderBlocks.length-1],['Αντίγραφο',()=>{if(builderBlocks.length>=12)return;const copy={...b,text:{...b.text}};builderBlocks.splice(i+1,0,copy);builderSelected=copy;clearBuilderFrame();recordBuilder('Αντιγραφή block');renderBuilderBlocks();},builderBlocks.length>=12],['Αφαίρεση',()=>{builderBlocks.splice(i,1);if(builderSelected===b)builderSelected=builderBlocks[Math.min(i,builderBlocks.length-1)]||null;clearBuilderFrame();recordBuilder('Αφαίρεση block');renderBuilderBlocks();},false]]){
    const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.disabled=disabled||!builderData?.writing;btn.addEventListener('click',()=>{if(!busy&&builderData?.writing)action();});row.append(btn);
   }
   for(const lang of ['el','en']){
@@ -441,7 +466,7 @@ function selectBuilder(slug){
  byId('builder-slug').value=slug;byId('builder-slug').readOnly=!!slug||!builderData.writing;
  for(const k of ['title','description'])for(const l of ['el','en']){const el=byId('builder-'+k+'-'+l);el.value=s[k][l];el.readOnly=!builderData.writing;}
  for(const [k,v] of Object.entries(builderDesignDefaults)){const el=byId('builder-'+k);el.value=s.design?.[k]||v;el.disabled=!builderData.writing;}
- builderBlocks=s.blocks.map(b=>({...b,text:{...b.text}}));byId('builder-state').textContent=(builderData.publishing?'Δημοσίευση ενεργή':builderData.writing?'Μόνο drafts':'Read only')+' · '+(r?'Revision '+r.revision:'Νέα σελίδα')+' · '+(builderRow('draft')?.withdrawn?'Αρχειοθετημένο draft':builderRow('draft')?'Ενεργό draft':'Χωρίς draft')+' · '+(builderRow('published')?.withdrawn?'Αποσυρμένο':builderRow('published')?'Δημοσιευμένο':'Μη δημοσιευμένο');renderBuilderBlocks();
+ builderBlocks=s.blocks.map(b=>({...b,text:{...b.text}}));builderHistory.reset(builderSnapshot());renderBuilderHistory();byId('builder-state').textContent=(builderData.publishing?'Δημοσίευση ενεργή':builderData.writing?'Μόνο drafts':'Read only')+' · '+(r?'Revision '+r.revision:'Νέα σελίδα')+' · '+(builderRow('draft')?.withdrawn?'Αρχειοθετημένο draft':builderRow('draft')?'Ενεργό draft':'Χωρίς draft')+' · '+(builderRow('published')?.withdrawn?'Αποσυρμένο':builderRow('published')?'Δημοσιευμένο':'Μη δημοσιευμένο');renderBuilderBlocks();
 }
 async function loadBuilder(slug=builderSlug){
  builderData=await api('builder-list');const picker=byId('builder-picker');picker.replaceChildren(new Option('Νέα σελίδα',''));
@@ -453,7 +478,7 @@ byId('builder-load').addEventListener('click',()=>{if(!builderDirty||window.conf
 for(const k of ['slug','title-el','title-en','description-el','description-en'])byId('builder-'+k).addEventListener('input',builderChanged);
 byId('builder-lang').addEventListener('change',()=>{clearBuilderFrame();previewBuilder();});byId('builder-device').addEventListener('change',()=>{byId('builder-frame-wrap').dataset.device=byId('builder-device').value;previewBuilder();});byId('builder-theme').addEventListener('change',clearBuilderFrame);
 for(const k of Object.keys(builderDesignDefaults))byId('builder-'+k).addEventListener('change',builderChanged);
-byId('builder-add').addEventListener('click',()=>{if(!builderData?.writing||busy||builderBlocks.length>=12)return;const type=byId('builder-type').value;builderBlocks.push({type,text:{el:'',en:''},...(['image','button'].includes(type)?{path:''}:{})});builderSelected=builderBlocks.at(-1);clearBuilderFrame();builderDirty=true;renderBuilderBlocks();});
+byId('builder-add').addEventListener('click',()=>{if(!builderData?.writing||busy||builderBlocks.length>=12)return;const type=byId('builder-type').value;builderBlocks.push({type,text:{el:'',en:''},...(['image','button'].includes(type)?{path:''}:{})});builderSelected=builderBlocks.at(-1);clearBuilderFrame();recordBuilder('Προσθήκη block');renderBuilderBlocks();});
 byId('builder-form').addEventListener('submit',e=>{e.preventDefault();if(!builderData?.writing)return;run(async()=>{
  const slug=byId('builder-slug').value;
  if(!builderSlug&&builderData.rows.some(r=>r.slug===slug))throw Error('conflict');
@@ -591,3 +616,27 @@ byId('media-upload-form').addEventListener('submit',e=>{e.preventDefault();if(!m
  if(!res.ok||!data.ok){if(res.status===401)locked();throw Error(data.error||'unavailable');}
  byId('media-upload-form').reset();await loadMedia();message.textContent='Η εικόνα αποθηκεύτηκε ιδιωτικά. Δεν έγινε δημοσίευση.';
 });});
+
+function historyAction(action){
+ if(busy||!builderData?.writing)return;
+ applyBuilderSnapshot(action());
+}
+byId('builder-undo').addEventListener('click',()=>historyAction(()=>builderHistory.undo()));
+byId('builder-redo').addEventListener('click',()=>historyAction(()=>builderHistory.redo()));
+byId('builder-history').addEventListener('change',()=>historyAction(()=>builderHistory.jump(Number(byId('builder-history').value))));
+byId('builder-template-apply').addEventListener('click',()=>{
+ if(busy||!builderData?.writing)return;
+ const key=byId('builder-template').value,settings=getTemplate(key);if(!settings)return;
+ const current=builderSnapshot();
+ if((current.settings.blocks.length||Object.values(current.settings.title).some(Boolean)||Object.values(current.settings.description).some(Boolean))&&!window.confirm('Να αντικατασταστεί το περιεχόμενο του editor με το template; Μπορείς να κάνεις Undo. Το αποθηκευμένο draft δεν αλλάζει μέχρι να πατήσεις Αποθήκευση.'))return;
+ const snapshot={slug:current.slug,settings};
+ builderHistory.record(snapshot,'Template: '+key);applyBuilderSnapshot(snapshot);
+});
+document.addEventListener('keydown',e=>{
+ if(busy||!builderData?.writing||byId('view-builder').hidden||byId('dashboard').hidden||!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing)return;
+ // Keep native text editing shortcuts while typing.
+ if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;
+ const k=e.key.toLowerCase();
+ if(k==='z'&&!e.shiftKey&&builderHistory.canUndo){e.preventDefault();historyAction(()=>builderHistory.undo());}
+ else if((k==='y'||k==='z'&&e.shiftKey)&&builderHistory.canRedo){e.preventDefault();historyAction(()=>builderHistory.redo());}
+});
