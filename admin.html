@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>AXI | Owner Access</title>
+<link rel="stylesheet" href="/assets/axi-admin.css">
+<script src="/assets/axi-admin.js" defer></script>
+</head>
+<body>
+<main>
+<header><span>AXI / OWNER ACCESS</span><h1>Private Control Center</h1><p>Πρόσβαση μόνο με το εγκεκριμένο τοπικό κλειδί.</p></header>
+<section id="login">
+<button id="signin" type="button">Σύνδεση με Windows Hello</button>
+<details><summary>Αρχική εγγραφή ιδιοκτήτη</summary>
+<label for="secret">Μυστικό ενεργοποίησης μίας εγγραφής</label>
+<input id="secret" type="password" autocomplete="off" spellcheck="false">
+<button id="enroll" type="button">Εγγραφή τοπικού κλειδιού</button>
+<p>Επίλεξε Windows Hello στον συγκεκριμένο υπολογιστή, όχι κινητό ή συγχρονιζόμενο password manager.</p>
+</details>
+</section>
+<section id="dashboard" hidden>
+<h2>Owner dashboard</h2>
+<p id="published"></p><p id="drafts"></p>
+<p>V1 — μόνο ανάγνωση. Η επεξεργασία δεν έχει ενεργοποιηθεί.</p>
+<button id="logout" type="button">Αποσύνδεση</button>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<a href="/">Επιστροφή στο portfolio</a>
+</main>
+</body>
+</html>

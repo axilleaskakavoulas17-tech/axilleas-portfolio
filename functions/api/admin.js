@@ -1,0 +1,168 @@
+import {
+  generateRegistrationOptions, verifyRegistrationResponse,
+  generateAuthenticationOptions, verifyAuthenticationResponse
+} from '@simplewebauthn/server';
+
+const ORIGIN = 'https://axilleas.pages.dev';
+const RP = 'axilleas.pages.dev';
+const COOKIE = '__Host-axi_owner';
+const USER = new TextEncoder().encode('axi-owner-v1');
+const TTL = 600;
+const CHALLENGE_TTL = 120;
+const HEADERS = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'no-store, private, max-age=0',
+  'Pragma': 'no-cache',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'"
+};
+const reply = (body,status=200,headers={}) => new Response(JSON.stringify(body),{status,headers:{...HEADERS,...headers}});
+const fail = (status=403,error='denied') => reply({ok:false,error},status);
+const now = () => Math.floor(Date.now()/1000);
+const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+const unb64 = value => Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(value.length/4)*4,'=')),c=>c.charCodeAt(0));
+const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+const digest = async value => b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))));
+const keyFormat = value => typeof value==='string' && /^[A-Za-z0-9_-]{43}$/.test(value);
+async function secretOK(supplied,expected) {
+  if(!keyFormat(supplied)||!keyFormat(expected))return false;
+  const a=await digest(supplied),b=await digest(expected);
+  let diff=0; for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);
+  return diff===0;
+}
+function cookie(token,age) {
+  return COOKIE+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;
+}
+function sessionToken(request) {
+  const values=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(COOKIE+'='));
+  if(values.length!==1)return null;
+  const token=values[0].slice(COOKIE.length+1);
+  return keyFormat(token)?token:null;
+}
+async function bodyJSON(request) {
+  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))throw Error('type');
+  const reader=request.body?.getReader();
+  if(!reader)throw Error('body');
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  let text='',size=0;
+  try {
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>32768){await reader.cancel();throw Error('size');}
+      text+=decoder.decode(value,{stream:true});
+    }
+    text+=decoder.decode();
+    const data=JSON.parse(text);
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('body');
+    return data;
+  }finally{reader.releaseLock();}
+}
+const owner = db => db.prepare('SELECT credential_id,public_key,counter FROM axi_owner_credential WHERE slot=1').first();
+async function rate(db,request) {
+  const t=now(), window=Math.floor(t/60), ip=request.headers.get('CF-Connecting-IP')||'unknown';
+  const suffix=':'+window, expiry=(window+2)*60;
+  const global=await db.prepare('INSERT INTO axi_owner_rate(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<120 RETURNING hits').bind('global'+suffix,expiry).first();
+  if(!global)return false;
+  const personal=await db.prepare('INSERT INTO axi_owner_rate(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<12 RETURNING hits').bind('ip:'+await digest(ip)+suffix,expiry).first();
+  return !!personal;
+}
+async function prune(db) {
+  const t=now();
+  await db.batch([
+    db.prepare('DELETE FROM axi_owner_challenge WHERE expires_at<=?').bind(t),
+    db.prepare('DELETE FROM axi_owner_session WHERE expires_at<=?').bind(t),
+    db.prepare('DELETE FROM axi_owner_rate WHERE expires_at<=?').bind(t)
+  ]);
+}
+async function issue(db,purpose,options) {
+  const id=random();
+  await db.prepare('INSERT INTO axi_owner_challenge(id,purpose,challenge,expires_at) VALUES(?,?,?,?)').bind(id,purpose,options.challenge,now()+CHALLENGE_TTL).run();
+  return reply({ok:true,id,options});
+}
+async function consume(db,purpose,id) {
+  if(!keyFormat(id))return null;
+  const row=await db.prepare('DELETE FROM axi_owner_challenge WHERE id=? AND purpose=? AND expires_at>? RETURNING challenge').bind(id,purpose,now()).first();
+  return row?.challenge||null;
+}
+async function active(db,request) {
+  const token=sessionToken(request);
+  if(!token)return null;
+  return db.prepare('SELECT s.token_hash,s.expires_at FROM axi_owner_session s JOIN axi_owner_credential c ON c.slot=1 AND c.credential_id=s.credential_id WHERE s.token_hash=? AND s.expires_at>?').bind(await digest(token),now()).first();
+}
+export async function onRequest({request,env}) {
+  if(new URL(request.url).origin!==ORIGIN)return fail(404,'not_found');
+  if(request.method!=='POST')return reply({ok:false,error:'method_not_allowed'},405,{Allow:'POST'});
+  if(request.headers.get('Origin')!==ORIGIN || (request.headers.has('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin'))return fail();
+  if(env.AXI_ADMIN_ENABLED!=='1'||!env.DB)return fail(503,'disabled');
+  let data;
+  try{data=await bodyJSON(request);}catch{return fail(400,'invalid_request');}
+  const db=env.DB;
+  try{
+    if(data.action==='logout'){
+      const token=sessionToken(request);
+      if(token)await db.prepare('DELETE FROM axi_owner_session WHERE token_hash=?').bind(await digest(token)).run();
+      return reply({ok:true},200,{'Set-Cookie':cookie('',0)});
+    }
+    if(data.action==='dashboard'){
+      const session=await active(db,request);
+      if(!session)return fail(401,'login_required');
+      const [published,drafts]=await db.batch([
+        db.prepare('SELECT COUNT(DISTINCT slug) AS projects,COUNT(*) AS entries FROM published_projects'),
+        db.prepare('SELECT COUNT(DISTINCT slug) AS projects,COUNT(*) AS entries FROM draft_projects')
+      ]);
+      return reply({ok:true,published:published.results[0],drafts:drafts.results[0],sessionSeconds:Math.max(0,session.expires_at-now())});
+    }
+    if(!['enroll-options','enroll-verify','login-options','login-verify'].includes(data.action))return fail(400,'invalid_action');
+    if(!await rate(db,request))return fail(429,'try_later');
+    await prune(db);
+    const current=await owner(db);
+    if(data.action.startsWith('enroll-')){
+      if(current||!await secretOK(data.secret,env.AXI_ENROLLMENT_SECRET))return fail();
+      if(data.action==='enroll-options'){
+        const options=await generateRegistrationOptions({
+          rpName:'AXI Private Admin',rpID:RP,userName:'owner',userID:USER,userDisplayName:'AXI Owner',
+          timeout:60000,attestationType:'none',preferredAuthenticatorType:'localDevice',
+          authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'discouraged',userVerification:'required'},
+          supportedAlgorithmIDs:[-7,-257]
+        });
+        return await issue(db,'enroll',options);
+      }
+      const challenge=await consume(db,'enroll',data.id);
+      if(!challenge||data.credential?.authenticatorAttachment!=='platform')return fail();
+      let result;
+      try{
+        result=await verifyRegistrationResponse({response:data.credential,expectedChallenge:challenge,expectedOrigin:ORIGIN,expectedRPID:RP,requireUserVerification:true,supportedAlgorithmIDs:[-7,-257]});
+      }catch{return fail();}
+      const info=result.registrationInfo;
+      if(!result.verified||!info?.userVerified||info.credentialDeviceType!=='singleDevice'||info.credentialBackedUp)return fail(403,'device_not_accepted');
+      const c=info.credential;
+      const inserted=await db.prepare('INSERT INTO axi_owner_credential(slot,credential_id,public_key,counter,enrolled_at) VALUES(1,?,?,?,?) ON CONFLICT(slot) DO NOTHING RETURNING slot').bind(c.id,b64(c.publicKey),c.counter,now()).first();
+      return inserted?reply({ok:true}):fail();
+    }
+    if(!current)return fail();
+    if(data.action==='login-options'){
+      const options=await generateAuthenticationOptions({rpID:RP,allowCredentials:[{id:current.credential_id,transports:['internal']}],userVerification:'required',timeout:60000});
+      return await issue(db,'login',options);
+    }
+    const challenge=await consume(db,'login',data.id);
+    if(!challenge||data.credential?.id!==current.credential_id||data.credential?.authenticatorAttachment!=='platform')return fail();
+    const handle=data.credential.response?.userHandle;
+    if(handle!=null&&handle!==b64(USER))return fail();
+    let result;
+    try{
+      result=await verifyAuthenticationResponse({response:data.credential,expectedChallenge:challenge,expectedOrigin:ORIGIN,expectedRPID:RP,requireUserVerification:true,credential:{id:current.credential_id,publicKey:unb64(current.public_key),counter:current.counter,transports:['internal']}});
+    }catch{return fail();}
+    const info=result.authenticationInfo;
+    if(!result.verified||!info?.userVerified||info.credentialDeviceType!=='singleDevice'||info.credentialBackedUp)return fail();
+    const updated=await db.prepare('UPDATE axi_owner_credential SET counter=? WHERE slot=1 AND credential_id=? AND counter=? RETURNING slot').bind(info.newCounter,current.credential_id,current.counter).first();
+    if(!updated)return fail();
+    const token=random();
+    await db.prepare('INSERT INTO axi_owner_session(token_hash,credential_id,expires_at) VALUES(?,?,?)').bind(await digest(token),current.credential_id,now()+TTL).run();
+    return reply({ok:true},200,{'Set-Cookie':cookie(token,TTL)});
+  }catch{return fail(503,'unavailable');}
+}

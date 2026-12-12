@@ -1,0 +1,28 @@
+name: Owner auth checks
+on:
+  pull_request:
+    paths:
+      - 'functions/api/admin.js'
+      - 'migrations/0002_owner_auth.sql'
+      - 'tests/owner-auth.test.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'assets/axi-admin.*'
+      - 'admin.html'
+      - 'sw.js'
+      - '_headers'
+      - '.github/workflows/owner-auth-check.yml'
+permissions:
+  contents: read
+jobs:
+  owner-auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --audit-level=high
+      - run: npm test
+      - run: node --check assets/axi-admin.js && node --check sw.js
