@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS axi_layout (
- page TEXT NOT NULL CHECK(page IN ('index','about')),
+ page TEXT NOT NULL CHECK(page IN ('index','about','gallery')),
  stage TEXT NOT NULL CHECK(stage IN ('draft','published')),
  settings TEXT NOT NULL CHECK(length(settings)<=2000),
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>=1),
