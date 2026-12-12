@@ -358,19 +358,23 @@ function resetBuilder(){
  byId('builder-form').reset();byId('builder-picker').replaceChildren(new Option('Νέα σελίδα',''));byId('builder-blocks').replaceChildren();byId('builder-preview').replaceChildren();byId('builder-state').textContent='';
 }
 function resetMedia(){mediaData=null;byId('media-grid').replaceChildren();byId('media-search').value='';byId('media-kind').value='';byId('media-count').textContent='';}
+const builderDesignDefaults={columns:'one',spacing:'normal',width:'original',motion:'none'};
 function builderValue(){
  const pair=k=>Object.fromEntries(['el','en'].map(l=>[l,byId('builder-'+k+'-'+l).value]));
- return {title:pair('title'),description:pair('description'),blocks:builderBlocks};
+ return {title:pair('title'),description:pair('description'),blocks:builderBlocks,design:Object.fromEntries(Object.keys(builderDesignDefaults).map(k=>[k,byId('builder-'+k).value]))};
 }
 function previewBuilder(){
- const root=byId('builder-preview'),lang=byId('builder-lang').value,s=builderValue();root.replaceChildren();
- const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;root.append(el);return el;};
- add('h2',s.title[lang]||'—');add('p',s.description[lang]);
+ const root=byId('builder-preview'),lang=byId('builder-lang').value,s=builderValue();root.replaceChildren();root.dataset.device=byId('builder-device').value;
+ for(const [k,v] of Object.entries(s.design))root.dataset[k]=v;
+ const add=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;};
+ add(root,'h2',s.title[lang]||'—');add(root,'p',s.description[lang]);
+ const blocks=document.createElement('div');blocks.className='builder-preview-grid';root.append(blocks);
  for(const b of s.blocks){
+  const block=document.createElement('div');block.className='builder-preview-block';block.dataset.align=b.align||'start';block.dataset.span=b.span||'full';blocks.append(block);
   if(b.type==='image'&&builderData?.media.some(m=>m.kind==='image'&&m.path===b.path)){
-   const img=document.createElement('img');img.src=b.path;img.alt=b.text[lang];img.loading='lazy';root.append(img);add('small',b.text[lang]);
-  }else if(b.type==='image')add('p','[Image]');
-  else add(b.type==='heading'?'h3':'p',b.text[lang]||'—').className=b.type==='button'?'builder-button-preview':'';
+   const img=document.createElement('img');img.src=b.path;img.alt=b.text[lang];img.loading='lazy';block.append(img);add(block,'small',b.text[lang]);
+  }else if(b.type==='image')add(block,'p','[Image]');
+  else add(block,b.type==='heading'?'h3':'p',b.text[lang]||'—').className=b.type==='button'?'builder-button-preview':'';
  }
 }
 function builderChanged(){builderDirty=true;previewBuilder();updateControls();}
@@ -394,6 +398,9 @@ function renderBuilderBlocks(){
    if(b.type==='image'){input.append(new Option('Επιλογή εικόνας',''));for(const m of builderData.media.filter(m=>m.kind==='image'))input.append(new Option(m.path,m.path));}else{input.placeholder='/contact';input.maxLength=240;}
    input.value=b.path||'';input.addEventListener('input',()=>{b.path=input.value;builderChanged();});label.append(input);row.append(label);
   }
+  for(const [key,label,values,def] of [['align','Στοίχιση',['start','center','end'],'start'],['span','Πλάτος block',['full','half'],'full']]){
+   const lab=document.createElement('label');lab.textContent=label;const select=document.createElement('select');for(const v of values)select.append(new Option(v,v));select.value=b[key]||def;select.disabled=!builderData?.writing;select.addEventListener('change',()=>{b[key]=select.value;builderChanged();});lab.append(select);row.append(lab);
+  }
   row.addEventListener('dragstart',e=>{if(!builderData?.writing||busy||['INPUT','TEXTAREA','SELECT','BUTTON'].includes(e.target.tagName)){e.preventDefault();return;}builderDrag=i;e.dataTransfer.setData('text/plain',String(i));});
   row.addEventListener('dragover',e=>{if(builderDrag>=0)e.preventDefault();});row.addEventListener('drop',e=>{e.preventDefault();moveBlock(builderDrag,i);builderDrag=-1;});row.addEventListener('dragend',()=>{builderDrag=-1;});root.append(row);
  }
@@ -404,6 +411,7 @@ function selectBuilder(slug){
  const r=builderRow('draft')||builderRow('published'),s=r?.settings||{title:{el:'',en:''},description:{el:'',en:''},blocks:[]};
  byId('builder-slug').value=slug;byId('builder-slug').readOnly=!!slug||!builderData.writing;
  for(const k of ['title','description'])for(const l of ['el','en']){const el=byId('builder-'+k+'-'+l);el.value=s[k][l];el.readOnly=!builderData.writing;}
+ for(const [k,v] of Object.entries(builderDesignDefaults)){const el=byId('builder-'+k);el.value=s.design?.[k]||v;el.disabled=!builderData.writing;}
  builderBlocks=s.blocks.map(b=>({...b,text:{...b.text}}));byId('builder-state').textContent=(builderData.publishing?'Δημοσίευση ενεργή':builderData.writing?'Μόνο drafts':'Read only')+' · '+(r?'Revision '+r.revision:'Νέα σελίδα');renderBuilderBlocks();
 }
 async function loadBuilder(slug=builderSlug){
@@ -414,7 +422,8 @@ async function loadBuilder(slug=builderSlug){
 byId('builder-picker').addEventListener('change',()=>{if(busy||builderDirty&&!window.confirm('Να απορριφθούν οι μη αποθηκευμένες αλλαγές;')){byId('builder-picker').value=builderSlug;return;}selectBuilder(byId('builder-picker').value);});
 byId('builder-load').addEventListener('click',()=>{if(!builderDirty||window.confirm('Να απορριφθούν οι μη αποθηκευμένες αλλαγές;'))run(()=>loadBuilder());});
 for(const k of ['slug','title-el','title-en','description-el','description-en'])byId('builder-'+k).addEventListener('input',builderChanged);
-byId('builder-lang').addEventListener('change',previewBuilder);
+byId('builder-lang').addEventListener('change',previewBuilder);byId('builder-device').addEventListener('change',previewBuilder);
+for(const k of Object.keys(builderDesignDefaults))byId('builder-'+k).addEventListener('change',builderChanged);
 byId('builder-add').addEventListener('click',()=>{if(!builderData?.writing||busy||builderBlocks.length>=12)return;const type=byId('builder-type').value;builderBlocks.push({type,text:{el:'',en:''},...(['image','button'].includes(type)?{path:''}:{})});builderDirty=true;renderBuilderBlocks();});
 byId('builder-form').addEventListener('submit',e=>{e.preventDefault();if(!builderData?.writing)return;run(async()=>{
  const slug=byId('builder-slug').value;
