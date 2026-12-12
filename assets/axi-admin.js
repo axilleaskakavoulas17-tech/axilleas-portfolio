@@ -2,6 +2,7 @@
 const byId=id=>document.getElementById(id);
 const pageEditor=byId('page-editor');
 let navigationData=null,navigationLinks=[],navigationDirty=false;
+let builderPreviewEpoch=0;
 let builderData=null,builderBlocks=[],builderSlug='',builderDirty=false,mediaData=null,builderDrag=-1;
 let layoutData=null,layoutItems=[],layoutPage=null,layoutDirty=false,dragId=null;
 let appearanceData=null,appearanceDirty=false;
@@ -12,7 +13,7 @@ const message=byId('status'), login=byId('login'), dashboard=byId('dashboard'), 
 const fields=['slug','lang','category','status','sort_order','title','description','seo_title','seo_description'];
 const field=k=>byId(k==='status'?'project-status':k);
 let timer, ticker, deadline=0, busy=false, generation=0, logged=false, rows={published:[],drafts:[]}, writing=false,publishing=false, revision=0,dirty=false;
-const messages={disabled:'Η πρόσβαση δεν έχει ενεργοποιηθεί.',device_not_accepted:'Χρησιμοποίησε τοπικό Windows Hello, χωρίς συγχρονισμό.',try_later:'Πάρα πολλές προσπάθειες. Δοκίμασε αργότερα.',denied:'Η πρόσβαση απορρίφθηκε.',unavailable:'Η υπηρεσία δεν είναι διαθέσιμη. Έλεγξε τη βάση και τις ρυθμίσεις.',login_required:'Η συνεδρία έληξε. Συνδέσου ξανά.',cms_read_only:'Η επεξεργασία είναι απενεργοποιημένη.',publish_disabled:'Η δημοσίευση είναι απενεργοποιημένη.',invalid_content:'Έλεγξε τα πεδία και τις δύο γλωσσικές εκδόσεις.',conflict:'Το περιεχόμενο άλλαξε ή η συνεδρία έληξε. Ανανέωσε πριν επαναλάβεις.',browser:'Χρειάζεται ενημερωμένος Chrome ή Edge.'};
+const messages={disabled:'Η πρόσβαση δεν έχει ενεργοποιηθεί.',device_not_accepted:'Χρησιμοποίησε τοπικό Windows Hello, χωρίς συγχρονισμό.',try_later:'Πάρα πολλές προσπάθειες. Δοκίμασε αργότερα.',denied:'Η πρόσβαση απορρίφθηκε.',unavailable:'Η υπηρεσία δεν είναι διαθέσιμη. Έλεγξε τη βάση και τις ρυθμίσεις.',login_required:'Η συνεδρία έληξε. Συνδέσου ξανά.',cms_read_only:'Η επεξεργασία είναι απενεργοποιημένη.',publish_disabled:'Η δημοσίευση είναι απενεργοποιημένη.',invalid_content:'Έλεγξε τα πεδία και τις δύο γλωσσικές εκδόσεις.',conflict:'Το περιεχόμενο άλλαξε ή η συνεδρία έληξε. Ανανέωσε πριν επαναλάβεις.',withdrawal_conflict:'Η απόσυρση δεν ολοκληρώθηκε. Έλεγξε συνδέσμους από δημοσιευμένο μενού ή άλλες σελίδες και ανανέωσε.',browser:'Χρειάζεται ενημερωμένος Chrome ή Edge.'};
 async function api(action,fields={}){
  const gen=generation;
  const res=await fetch('/api/admin',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
@@ -357,7 +358,7 @@ byId('export-layout').addEventListener('click',()=>run(async()=>{
 resetLayout();
 
 function builderRow(stage){return builderData?.rows.find(r=>r.slug===builderSlug&&r.stage===stage);}
-function clearBuilderFrame(){const f=byId('builder-frame');f.removeAttribute('srcdoc');byId('builder-frame-wrap').hidden=true;}
+function clearBuilderFrame(){builderPreviewEpoch++;const f=byId('builder-frame');f.removeAttribute('srcdoc');byId('builder-frame-wrap').hidden=true;}
 function resetBuilder(){
  clearBuilderFrame();
  builderData=null;builderBlocks=[];builderSlug='';builderDirty=false;builderDrag=-1;
@@ -534,7 +535,9 @@ byId('builder-recover').addEventListener('click',()=>run(async()=>{
 byId('builder-render').addEventListener('click',()=>run(async()=>{
  if(!builderData)return;
  const slug=byId('builder-slug').value,settings=builderValue(),lang=byId('builder-lang').value,theme=byId('builder-theme').value;
+ const epoch=++builderPreviewEpoch;
  const {html}=await api('builder-preview',{slug,settings,lang,theme});
+ if(epoch!==builderPreviewEpoch)return;
  const wrap=byId('builder-frame-wrap');wrap.dataset.device=byId('builder-device').value;byId('builder-frame').srcdoc=html;wrap.hidden=false;
  message.textContent='Ιδιωτική προεπισκόπηση. Δεν έγινε δημοσίευση.';
 }));
