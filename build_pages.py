@@ -61,4 +61,6 @@ if PACKAGE.exists():
         source = re.sub(r'(const VERSION="[^"]+)(";)', r'\1-guides-' + digest + r'\2', source, count=1)
         sw.write_text(source, encoding='utf-8')
     print(f'Updated {len(ids)} guides and their previews.')
+from tools.page_fields import stage_fields
+print('Editable public fields:', stage_fields(OUT))
 print('Public build ready in dist. Internal source and the ZIP are excluded.')
