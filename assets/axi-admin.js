@@ -359,7 +359,7 @@ byId('layout-publish').addEventListener('click',()=>run(async()=>{
  await api('layout-publish',{id,publication,credential:credential.toJSON()});await loadLayout(page);message.textContent='Η διάταξη δημοσιεύτηκε.';
 }));
 byId('export-layout').addEventListener('click',()=>run(async()=>{
- const pages={};for(const page of ['index','about']){const d=await api('layout-list',{page});pages[page]={draft:d.draft,published:d.published};}
+ const pages={};for(const page of ['index','about','gallery']){const d=await api('layout-list',{page});pages[page]={draft:d.draft,published:d.published};}
  const blob=new Blob([JSON.stringify({format:'axi-layout-v1',pages},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='axi-layout.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }));
 resetLayout();
