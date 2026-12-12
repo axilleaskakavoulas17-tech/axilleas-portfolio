@@ -234,7 +234,7 @@ export async function onRequest({request,env}) {
       }
       if(lifecycle){
         const row=await changeBuilderLifecycle(db,session.token_hash,now(),publication);
-        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+        return row?reply({ok:true,revision:row.revision}):fail(409,publication.operation==='withdraw-page'?'withdrawal_conflict':'conflict');
       }
       if(builderMode){
         const row=await publishBuilder(db,session.token_hash,now(),publication,await mediaCatalog(env));
