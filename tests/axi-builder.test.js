@@ -115,3 +115,29 @@ test('visual block properties use finite safe tokens and preserve default conten
  const preview=builderPreview('hello',styled,'en','dark');
  assert.match(preview,/data-surface="panel" data-padding="roomy" data-size="large"/);
 });
+
+test('rich blocks are escaped, media restricted to catalog and responsive styles finite',()=>{
+ const library=[...media,{path:'/assets/tour.mp4',kind:'video',bytes:100}];
+ const styled={...value,blocks:[
+  {type:'quote',text:pair('A <quote>'),tone:'cyan',mobile:'center',radius:'round'},
+  {type:'code',text:pair('const x = "<script>";')},
+  {type:'pdf',text:pair('Read PDF'),path:'/guides/cv-en.pdf'},
+  {type:'video',text:pair('Tour'),path:'/assets/tour.mp4'}
+ ]};
+ assert.ok(builderSettings(styled,library));
+ const html=builderHTML('hello',styled);
+ assert.match(html,/data-tone="cyan" data-mobile="center" data-radius="round"/);
+ assert.match(html,/<blockquote[^>]*>A &lt;quote&gt;<\/blockquote>/);
+ assert.match(html,/<pre><code/);assert.ok(!html.includes('const x = "<script>"'));
+ assert.match(html,/<video controls preload="none" src="\/assets\/tour.mp4"/);
+ const preview=builderPreview('hello',styled,'en','dark');
+ assert.ok(!/<video\b/.test(preview));assert.match(preview,/Video preview disabled/);
+ for(const b of [
+ {type:'pdf',text:pair('bad'),path:'/assets/portrait.webp'},
+ {type:'video',text:pair('bad'),path:'https://evil.example/tour.mp4'},
+ {type:'video',text:pair('bad'),path:'/assets/missing.mp4'},
+ {...styled.blocks[0],tone:'red;display:none'},
+ {...styled.blocks[0],mobile:'hidden'},
+ {...styled.blocks[0],radius:'999px'}
+ ])assert.equal(builderSettings({...value,blocks:[b]},library),null);
+});
