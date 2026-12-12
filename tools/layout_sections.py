@@ -26,6 +26,14 @@ def mark(source, sections):
 def stage_layout(root):
     root=Path(root)
     catalog=json.loads((root/'assets/axi-layout-catalog.json').read_text(encoding='utf-8'))
+    module=(Path(__file__).resolve().parents[1]/'lib/axi-layout.js').read_text(encoding='utf-8')
+    embedded=re.search(r'^const catalog = (.+);
+        path=root/(page+'.html')
+        path.write_text(mark(path.read_text(encoding='utf-8'),sections),encoding='utf-8')
+    return {page:len(sections) for page,sections in catalog.items()}
+,module,re.M)
+    if not embedded or json.loads(embedded.group(1)) != catalog:
+        raise ValueError('Layout catalogs disagree')
     for page,sections in catalog.items():
         path=root/(page+'.html')
         path.write_text(mark(path.read_text(encoding='utf-8'),sections),encoding='utf-8')
