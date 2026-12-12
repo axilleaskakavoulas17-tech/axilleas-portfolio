@@ -1,5 +1,7 @@
 'use strict';
 const byId=id=>document.getElementById(id);
+const pageEditor=byId('page-editor');
+let pageData=null,pageSelected=null,pageDirty=false,pageLoaded=null;
 const message=byId('status'), login=byId('login'), dashboard=byId('dashboard'), editor=byId('editor');
 const fields=['slug','lang','category','status','sort_order','title','description','seo_title','seo_description'];
 const field=k=>byId(k==='status'?'project-status':k);
@@ -15,7 +17,7 @@ async function api(action,fields={}){
 }
 function locked(){
  generation++;logged=false;clearTimeout(timer);clearInterval(ticker);rows={published:[],drafts:[]};writing=false;publishing=false;dirty=false;revision=0;
- editor.reset();editor.hidden=true;byId('preview-box').hidden=true;
+ resetPages();editor.reset();editor.hidden=true;byId('preview-box').hidden=true;
  for(const id of ['published','drafts','entries','preview-title','preview-description','preview-seo','preview-meta','editor-note','editor-title','release-note','session','mode'])byId(id).textContent='';
  byId('search').value='';byId('category-filter').value='';byId('secret').value='';
  byId('project-list').replaceChildren();byId('history-body').replaceChildren();
@@ -39,9 +41,11 @@ function updateControls(){
  byId('save-draft').disabled=!writing||busy;
  byId('new-project').disabled=!writing||busy;
  byId('publish').disabled=!publishing||busy||dirty;
+ byId('page-save').disabled=!pageData?.writing||busy||!pageSelected;
+ byId('page-publish').disabled=!pageData?.publishing||busy||pageDirty||!pageSelected||!pageOverride(pageSelected,'draft');
 }
 function switchView(name){
- const titles={overview:'Επισκόπηση',projects:'Projects & SEO',history:'Ιστορικό',backup:'Αντίγραφα'};
+ const titles={overview:'Επισκόπηση',projects:'Projects & SEO',pages:'Σελίδες & κείμενα',history:'Ιστορικό',backup:'Αντίγραφα'};
  if(!titles[name])return;
  byId('page-title').textContent=titles[name];
  document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!=='view-'+name);
@@ -92,6 +96,7 @@ async function loadContent(){
 async function show(){
  const data=await api('dashboard');
  await loadContent();
+ byId('editor-title').textContent='Επιλογή project';byId('editor-note').textContent='Επίλεξε μία γλωσσική έκδοση.';
  logged=true;login.hidden=true;dashboard.hidden=false;byId('shell').classList.add('unlocked');switchView('overview');
  clearTimeout(timer);clearInterval(ticker);deadline=Date.now()+Math.max(0,data.sessionSeconds-2)*1000;
  clock();if(!logged)return;ticker=setInterval(clock,1000);timer=setTimeout(()=>{locked();message.textContent='Η συνεδρία έληξε.';},Math.max(0,deadline-Date.now()));
@@ -120,7 +125,7 @@ byId('signin').addEventListener('click',()=>run(async()=>{
  if(logged)message.textContent='Η σύνδεση ολοκληρώθηκε.';
 }));
 byId('logout').addEventListener('click',()=>run(async()=>{try{await api('logout');message.textContent='Αποσυνδέθηκες.';}finally{locked();}}));
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{switchView(b.dataset.view);if(b.dataset.view==='history')run(history);}));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{switchView(b.dataset.view);if(b.dataset.view==='history')run(history);if(b.dataset.view==='pages'&&!pageData)run(()=>loadPage());}));
 byId('open-projects').addEventListener('click',()=>switchView('projects'));
 byId('search').addEventListener('input',renderList);byId('category-filter').addEventListener('change',renderList);
 byId('new-project').addEventListener('click',()=>loadEditor('','el',true));
@@ -150,3 +155,70 @@ byId('export').addEventListener('click',()=>run(async()=>{
 }));
 window.addEventListener('pagehide',locked);
 window.addEventListener('pageshow',locked);
+
+function resetPages(){
+ pageData=null;pageSelected=null;pageDirty=false;pageLoaded=null;
+ pageEditor.reset();pageEditor.hidden=true;byId('page-preview-box').hidden=true;
+ for(const id of ['page-field-note','page-preview-el','page-preview-en'])byId(id).textContent='';
+ byId('page-field-title').textContent='Επιλογή πεδίου';
+ byId('page-field-list').replaceChildren();byId('page-search').value='';byId('page-picker').value='index';
+ byId('page-info').textContent='Επιλέγεις κείμενο από την υπάρχουσα σελίδα.';
+}
+function pageOverride(key,stage){return pageData?.overrides.find(x=>x.field_key===key&&x.stage===stage);}
+function pageField(key){return pageData?.fields.find(x=>x.key===key);}
+function pageValue(f){return pageOverride(f.key,'draft')||pageOverride(f.key,'published')||f;}
+function renderPageFields(){
+ const root=byId('page-field-list');root.replaceChildren();
+ const q=byId('page-search').value.toLowerCase().trim();
+ for(const f of pageData?.fields||[]){
+   const value=pageValue(f),label=f.key==='seo-title'?'SEO title':f.key==='seo-description'?'SEO description':f.tag.toUpperCase();
+   if(q&&![label,value.el,value.en,f.el,f.en].join(' ').toLowerCase().includes(q))continue;
+   const box=document.createElement('article');box.className='project-row';
+   const title=document.createElement('strong');title.textContent=label+' · '+(pageOverride(f.key,'draft')?'Draft':pageOverride(f.key,'published')?'Published':'Original');box.append(title);
+   const detail=document.createElement('small');detail.textContent=(value.el||value.en).slice(0,160);box.append(detail);
+   const b=document.createElement('button');b.type='button';b.textContent='Επιλογή';b.disabled=busy;b.addEventListener('click',()=>selectPageField(f.key));box.append(b);root.append(box);
+ }
+ if(!root.childElementCount)root.textContent='Δεν βρέθηκαν πεδία.';
+}
+function selectPageField(key){
+ if(pageDirty&&!window.confirm('Να απορριφθούν οι μη αποθηκευμένες αλλαγές;'))return;
+ const f=pageField(key);if(!f)return;
+ pageSelected=key;pageDirty=false;
+ const value=pageValue(f),max=key==='seo-title'?180:key==='seo-description'?500:4000;
+ for(const lang of ['el','en']){const el=byId('page-'+lang);el.value=value[lang];el.maxLength=max;el.readOnly=!pageData.writing;}
+ byId('page-field-title').textContent=key.startsWith('seo-')?key:f.tag.toUpperCase()+' / '+pageLoaded;
+ byId('page-field-note').textContent='Αρχικό πεδίο: '+f.el.slice(0,140)+' · '+(pageOverride(key,'draft')?'Draft revision '+pageOverride(key,'draft').revision:'Χωρίς draft');
+ pageEditor.hidden=false;byId('page-preview-box').hidden=true;updateControls();
+}
+async function loadPage(page=byId('page-picker').value){
+ const data=await api('pages-list',{page});
+ pageData=data;pageLoaded=page;pageSelected=null;pageDirty=false;pageEditor.hidden=true;byId('page-preview-box').hidden=true;
+ byId('page-field-title').textContent='Επιλογή πεδίου';byId('page-field-note').textContent='';
+ byId('page-info').textContent=data.fields.length+' επεξεργάσιμα πεδία · '+(data.publishing?'Δημοσίευση ενεργή':data.writing?'Μόνο drafts':'Read only');
+ renderPageFields();updateControls();
+}
+byId('page-load').addEventListener('click',()=>{if(pageDirty&&!window.confirm('Να απορριφθούν οι μη αποθηκευμένες αλλαγές;'))return;run(()=>loadPage());});
+byId('page-picker').addEventListener('change',()=>{if(busy||(pageDirty&&!window.confirm('Να απορριφθούν οι μη αποθηκευμένες αλλαγές;'))){byId('page-picker').value=pageLoaded||'index';return;}run(()=>loadPage());});
+byId('page-search').addEventListener('input',renderPageFields);
+pageEditor.addEventListener('input',()=>{pageDirty=true;byId('page-preview-box').hidden=true;updateControls();});
+byId('page-preview').addEventListener('click',()=>{for(const lang of ['el','en'])byId('page-preview-'+lang).textContent=byId('page-'+lang).value;byId('page-preview-box').hidden=false;});
+pageEditor.addEventListener('submit',e=>{e.preventDefault();if(!pageData?.writing||!pageSelected||!pageEditor.reportValidity())return;run(async()=>{
+ const key=pageSelected,page=pageLoaded,draft={page,key,el:byId('page-el').value,en:byId('page-en').value,expectedRevision:pageOverride(key,'draft')?.revision||0};
+ await api('pages-save',{draft});pageDirty=false;await loadPage(page);selectPageField(key);message.textContent='Το draft κειμένου αποθηκεύτηκε.';
+});});
+byId('page-publish').addEventListener('click',()=>run(async()=>{
+ if(!pageData?.publishing||!pageSelected||pageDirty)return;
+ const key=pageSelected,page=pageLoaded,d=pageOverride(key,'draft');if(!d)return;
+ if(!window.confirm('Δημοσίευση του αποθηκευμένου ελληνικού και αγγλικού κειμένου;'))return;
+ compatible();const publication={page,key,draftRevision:d.revision,publishedRevision:pageOverride(key,'published')?.revision||0};
+ const {id,options}=await api('pages-publish-options',{publication});
+ const credential=await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)});
+ await api('pages-publish',{id,publication,credential:credential.toJSON()});
+ await loadPage(page);selectPageField(key);message.textContent='Το κείμενο δημοσιεύτηκε.';
+}));
+byId('export-pages').addEventListener('click',()=>run(async()=>{
+ const pages={};
+ for(const option of byId('page-picker').options){const data=await api('pages-list',{page:option.value});pages[option.value]=data.overrides;}
+ const blob=new Blob([JSON.stringify({format:'axi-page-overrides-v1',exportedAt:new Date().toISOString(),pages},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='axi-page-overrides-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);message.textContent='Το αντίγραφο αλλαγών σελίδων δημιουργήθηκε.';
+}));
