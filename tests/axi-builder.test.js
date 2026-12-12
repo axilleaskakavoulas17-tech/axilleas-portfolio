@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {builderSettings,builderDraft,builderPublication,builderRows,saveBuilder,publishBuilder,publicBuilder,builderHTML,mediaCatalog} from '../lib/axi-builder.js';
+import {builderSettings,builderDraft,builderPublication,builderRows,saveBuilder,publishBuilder,publicBuilder,builderHTML,mediaCatalog,builderLifecycle,changeBuilderLifecycle,builderPreview} from '../lib/axi-builder.js';
 import {onRequest as admin} from '../functions/api/admin.js';
 import {onRequest as middleware} from '../functions/_middleware.js';
 const t=1000,session='test-session',media=[{path:'/assets/portrait.webp',kind:'image',bytes:100},{path:'/guides/cv-en.pdf',kind:'pdf',bytes:100}];
@@ -10,7 +10,7 @@ const pair=(en,el=en)=>({en,el});
 const value={title:pair('New page','Νέα σελίδα'),description:pair('Description'),blocks:[{type:'heading',text:pair('Heading')},{type:'text',text:pair('<script>alert(1)</script>')},{type:'image',text:pair('Portrait'),path:media[0].path},{type:'button',text:pair('PDF'),path:media[1].path}]};
 function setup(){
  const sql=new DatabaseSync(':memory:');
- for(const n of ['0001_content.sql','0002_owner_auth.sql','0003_cms.sql','0004_page_content.sql','0005_appearance.sql','0006_layout.sql','0007_builder.sql'])sql.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
+ for(const n of ['0001_content.sql','0002_owner_auth.sql','0003_cms.sql','0004_page_content.sql','0005_appearance.sql','0006_layout.sql','0007_builder.sql','0008_navigation.sql'])sql.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
  sql.prepare('INSERT INTO axi_owner_credential VALUES(1,?,?,0,?)').run('credential','public-key',t);
  sql.prepare('INSERT INTO axi_owner_session VALUES(?,?,?)').run(session,'credential',t+1800);
  const db={prepare(q){const stmt=sql.prepare(q);const wrapped=(args=[])=>({bind(...v){return wrapped(v)},async first(){return stmt.get(...args)??null},async all(){return {results:stmt.all(...args)}}});return wrapped();}};
@@ -53,8 +53,52 @@ test('public route is off by default, missing pages and draft pages are 404',asy
  assert.equal(result.status,200);assert.equal(result.headers.get('Cache-Control'),'no-store');assert.match(await result.text(),/New page/);
 });
 test('new endpoints reject anonymous and cross-origin access',async()=>{
- for(const a of ['builder-list','builder-save','builder-publish-options','builder-publish','media-list'])for(const [origin,status] of [['https://axilleas.pages.dev',401],['https://evil.example',403]]){
+ for(const a of ['builder-list','builder-save','builder-publish-options','builder-publish','builder-preview','builder-lifecycle-options','builder-lifecycle','media-list'])for(const [origin,status] of [['https://axilleas.pages.dev',401],['https://evil.example',403]]){
  const request=new Request('https://axilleas.pages.dev/api/admin',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action:a})});
  assert.equal((await admin({request,env:{DB:{},AXI_ADMIN_ENABLED:'1'}})).status,status);
  }
+});
+
+test('archive and restore draft preserve data and monotonically increasing revisions',async()=>{
+ const {sql,db}=setup(),draft={slug:'hello',settings:value,expectedRevision:0};
+ assert.equal(builderLifecycle({slug:'../admin',operation:'archive-draft',revision:1}),null);
+ assert.equal(builderLifecycle({slug:'hello',operation:'delete',revision:1}),null);
+ await saveBuilder(db,session,t,draft);
+ const archive={slug:'hello',operation:'archive-draft',revision:1};
+ assert.equal(await changeBuilderLifecycle(db,'bad',t,archive),null);
+ assert.equal(await changeBuilderLifecycle(db,session,t+1800,archive),null);
+ assert.equal((await changeBuilderLifecycle(db,session,t,archive)).revision,2);
+ assert.equal(await changeBuilderLifecycle(db,session,t,archive),null);
+ const row=(await builderRows(db))[0];assert.equal(row.withdrawn,1);assert.deepEqual(row.settings,value);
+ assert.equal(await publishBuilder(db,session,t,{slug:'hello',draftRevision:2,publishedRevision:0},media),null);
+ assert.equal((await saveBuilder(db,session,t,{...draft,expectedRevision:2})).revision,3);
+ assert.equal((await builderRows(db))[0].withdrawn,0);
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM axi_cms_activity').get().n,3);
+});
+test('withdrawal blocks known inbound links, preserves content and returns 404 until republished',async()=>{
+ const {sql,db}=setup(),draft={slug:'hello',settings:value,expectedRevision:0};
+ await saveBuilder(db,session,t,draft);await publishBuilder(db,session,t,{slug:'hello',draftRevision:1,publishedRevision:0},media);
+ const p={slug:'hello',operation:'withdraw-page',revision:1};
+ sql.prepare("INSERT INTO axi_navigation(stage,settings) VALUES('published',?)").run(JSON.stringify({links:[{path:'/p/hello'}]}));
+ assert.equal(await changeBuilderLifecycle(db,session,t,p),null);sql.exec('DELETE FROM axi_navigation');
+ const inbound={...value,blocks:[{type:'button',text:pair('Go'),path:'/p/hello'}]};
+ await saveBuilder(db,session,t,{slug:'other',settings:inbound,expectedRevision:0});
+ await publishBuilder(db,session,t,{slug:'other',draftRevision:1,publishedRevision:0},media);
+ assert.equal(await changeBuilderLifecycle(db,session,t,p),null);
+ assert.ok(await changeBuilderLifecycle(db,session,t,{slug:'other',operation:'withdraw-page',revision:1}));
+ assert.equal((await changeBuilderLifecycle(db,session,t,p)).revision,2);
+ assert.equal(await publicBuilder(db,'hello'),null);
+ const request=new Request('https://axilleas.pages.dev/p/hello');
+ assert.equal((await middleware({request,env:{DB:db,AXI_BUILDER_ENABLED:'1'},next(){throw Error('fallback')}})).status,404);
+ assert.equal(await publishBuilder(db,session,t,{slug:'other',draftRevision:1,publishedRevision:2},media),null);
+ assert.equal((await publishBuilder(db,session,t,{slug:'hello',draftRevision:1,publishedRevision:2},media)).revision,3);
+ assert.deepEqual(await publicBuilder(db,'hello'),value);
+});
+test('private preview uses public layout and has no scripts or navigable links',()=>{
+ const html=builderPreview('hello',value,'el','light');
+ assert.match(html,/<html lang="el" data-theme="light">/);assert.match(html,/<h1[^>]*>Νέα σελίδα<\/h1>/);
+ assert.match(html,/https:\/\/axilleas.pages.dev\/assets\/style.css/);
+ assert.match(html,/Content-Security-Policy/);assert.match(html,/noindex,nofollow/);
+ assert.ok(!/<script\b/.test(html));assert.ok(!/<a\b[^>]*\bhref=/.test(html));
+ assert.ok(html.includes('&lt;script&gt;'));assert.equal(builderPreview('hello',value,'xx','light'),null);
 });
