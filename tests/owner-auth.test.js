@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {onRequest} from '../functions/api/admin.js';
+import {onRequest,TTL} from '../functions/api/admin.js';
 const origin='https://axilleas.pages.dev';
 function request(action,{url=origin+'/api/admin',method='POST',site='same-origin',source=origin,headers={},body}={}){
  return new Request(url,{method,headers:{Origin:source,'Sec-Fetch-Site':site,'Content-Type':'application/json',...headers},...(method==='POST'?{body:body??JSON.stringify({action})}:{})});
@@ -16,3 +16,5 @@ test('malformed and oversized body rejected',async()=>{const env={AXI_ADMIN_ENAB
 test('unknown action is rejected',async()=>assert.equal((await run(request('write'),{AXI_ADMIN_ENABLED:'1',DB:{}})).status,400));
 test('database error fails closed',async()=>assert.equal((await run(request('login-options'),{AXI_ADMIN_ENABLED:'1',DB:{}})).status,503));
 test('logout clears cookie',async()=>{const r=await run(request('logout'),{AXI_ADMIN_ENABLED:'1',DB:{}});assert.equal(r.status,200);assert.match(r.headers.get('Set-Cookie'),/HttpOnly; SameSite=Strict; Max-Age=0/);});
+
+test('owner session has a fixed maximum of 30 minutes',()=>assert.equal(TTL,1800));
