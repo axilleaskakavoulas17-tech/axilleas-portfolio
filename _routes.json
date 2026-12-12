@@ -29,7 +29,8 @@
     "/privacy",
     "/privacy.html",
     "/reader",
-    "/reader.html"
+    "/reader.html",
+    "/p/*"
   ],
   "exclude": []
 }
