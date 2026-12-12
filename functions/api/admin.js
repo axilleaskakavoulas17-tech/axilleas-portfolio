@@ -1,3 +1,4 @@
+import {mediaCatalog,builderRows,builderDraft,builderPublication,saveBuilder,publishBuilder} from '../../lib/axi-builder.js';
 import {sections,layoutRows,layoutDraft,layoutPublication,saveLayout,publishLayout} from '../../lib/axi-layout.js';
 import {appearanceRows,appearanceDraft,appearancePublication,saveAppearance,publishAppearance} from '../../lib/axi-appearance.js';
 import {manifest,pageRows,draftInput,publicationInput,savePage,publishPage} from '../../lib/axi-pages.js';
@@ -121,7 +122,7 @@ export async function onRequest({request,env}) {
       ]);
       return reply({ok:true,published:published.results[0],drafts:drafts.results[0],sessionSeconds:Math.max(0,session.expires_at-now())});
     }
-    if(['cms-list','cms-activity','cms-save','cms-publish-options','cms-publish','pages-list','pages-save','pages-publish-options','pages-publish','appearance-list','appearance-save','appearance-publish-options','appearance-publish','layout-list','layout-save','layout-publish-options','layout-publish'].includes(data.action)){
+    if(['cms-list','cms-activity','cms-save','cms-publish-options','cms-publish','pages-list','pages-save','pages-publish-options','pages-publish','appearance-list','appearance-save','appearance-publish-options','appearance-publish','layout-list','layout-save','layout-publish-options','layout-publish','builder-list','builder-save','builder-publish-options','builder-publish','media-list'].includes(data.action)){
       const session=await active(db,request);
       if(!session)return fail(401,'login_required');
       const writing=env.AXI_CMS_WRITE_ENABLED==='1'&&!env.AXI_ENROLLMENT_SECRET;
@@ -129,6 +130,10 @@ export async function onRequest({request,env}) {
       const pageMode=data.action.startsWith('pages-');
       const appearanceMode=data.action.startsWith('appearance-');
       const layoutMode=data.action.startsWith('layout-');
+      const builderMode=data.action.startsWith('builder-');
+      const builderPublishing=writing&&env.AXI_BUILDER_ENABLED==='1'&&env.AXI_BUILDER_PUBLISH_ENABLED==='1';
+      if(data.action==='media-list')return reply({ok:true,media:await mediaCatalog(env)});
+      if(data.action==='builder-list')return reply({ok:true,rows:await builderRows(db),media:await mediaCatalog(env),writing,publishing:builderPublishing});
       const layoutPublishing=writing&&env.AXI_LAYOUT_ENABLED==='1'&&env.AXI_LAYOUT_PUBLISH_ENABLED==='1';
       if(data.action==='layout-list'){
         const available=sections(data.page);if(!available)return fail(400,'invalid_content');
@@ -174,14 +179,19 @@ export async function onRequest({request,env}) {
         const row=await saveLayout(db,session.token_hash,now(),draft);
         return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
       }
-      if(!(layoutMode?layoutPublishing:appearanceMode?appearancePublishing:pageMode?pagePublishing:publishing))return fail(403,'publish_disabled');
+      if(data.action==='builder-save'){
+        const draft=builderDraft(data.draft,await mediaCatalog(env));if(!draft)return fail(400,'invalid_content');
+        const row=await saveBuilder(db,session.token_hash,now(),draft);
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
+      if(!(builderMode?builderPublishing:layoutMode?layoutPublishing:appearanceMode?appearancePublishing:pageMode?pagePublishing:publishing))return fail(403,'publish_disabled');
       const fields=pageMode?await manifest(env,data.publication?.page):null;
-      const publication=layoutMode?layoutPublication(data.publication):appearanceMode?appearancePublication(data.publication):pageMode?(fields&&publicationInput(data.publication,fields)):validatePublication(data.publication);
+      const publication=builderMode?builderPublication(data.publication):layoutMode?layoutPublication(data.publication):appearanceMode?appearancePublication(data.publication):pageMode?(fields&&publicationInput(data.publication,fields)):validatePublication(data.publication);
       if(!publication)return fail(400,'invalid_content');
-      const operation=JSON.stringify({kind:layoutMode?'layout':appearanceMode?'appearance':pageMode?'page':'project',publication});
+      const operation=JSON.stringify({kind:builderMode?'builder':layoutMode?'layout':appearanceMode?'appearance':pageMode?'page':'project',publication});
       const current=await owner(db);
       if(!current)return fail();
-      if(data.action==='cms-publish-options'||data.action==='pages-publish-options'||data.action==='appearance-publish-options'||data.action==='layout-publish-options'){
+      if(data.action==='cms-publish-options'||data.action==='pages-publish-options'||data.action==='appearance-publish-options'||data.action==='layout-publish-options'||data.action==='builder-publish-options'){
         const options=await generateAuthenticationOptions({rpID:RP,allowCredentials:[{id:current.credential_id,transports:['internal']}],userVerification:'required',timeout:60000});
         const id=random();
         await db.prepare('DELETE FROM axi_cms_stepup WHERE expires_at<=?').bind(now()).run();
@@ -201,6 +211,10 @@ export async function onRequest({request,env}) {
       if(!result.verified||!info?.userVerified||info.credentialDeviceType!=='singleDevice'||info.credentialBackedUp)return fail();
       const updated=await db.prepare('UPDATE axi_owner_credential SET counter=? WHERE slot=1 AND credential_id=? AND counter=? RETURNING slot').bind(info.newCounter,current.credential_id,current.counter).first();
       if(!updated)return fail();
+      if(builderMode){
+        const row=await publishBuilder(db,session.token_hash,now(),publication,await mediaCatalog(env));
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
       if(layoutMode){
         const row=await publishLayout(db,session.token_hash,now(),publication);
         return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
