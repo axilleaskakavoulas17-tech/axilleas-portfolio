@@ -13,8 +13,9 @@ class Fields(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.source = source
         self.offsets = [0]
-        for line in source.splitlines(keepends=True):
-            self.offsets.append(self.offsets[-1] + len(line))
+        for i, ch in enumerate(source):
+            if ch == '\n':
+                self.offsets.append(i+1)
         self.stack, self.edits, self.fields = [], [], {}
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -45,7 +46,7 @@ class Fields(HTMLParser):
             return
         if not en.strip() or not el.strip() or max(len(en),len(el)) > 4000:
             return
-        key = hashlib.sha256(json.dumps([tag,en,el],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()[:24]
+        key = 'seo-title' if tag == 'title' else hashlib.sha256(json.dumps([tag,en,el],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()[:24]
         field = dict(key=key,tag=tag,en=en,el=el)
         if key in self.fields and self.fields[key] != field:
             raise ValueError('Field hash collision')
