@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Export dependency lock for review
+        run: node -e "console.log('AXI_LOCK_BEGIN'+Buffer.from(require('fs').readFileSync('package-lock.json')).toString('base64')+'AXI_LOCK_END')"
       - run: npm audit --audit-level=high
       - run: npm test
       - run: node --check assets/axi-admin.js && node --check sw.js
