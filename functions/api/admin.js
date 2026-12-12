@@ -1,3 +1,4 @@
+import { validateDraft, validatePublication, listContent, activity, saveDraft, publishPair } from '../../lib/axi-cms.js';
 import {
   generateRegistrationOptions, verifyRegistrationResponse,
   generateAuthenticationOptions, verifyAuthenticationResponse
@@ -116,6 +117,53 @@ export async function onRequest({request,env}) {
         db.prepare('SELECT COUNT(DISTINCT slug) AS projects,COUNT(*) AS entries FROM draft_projects')
       ]);
       return reply({ok:true,published:published.results[0],drafts:drafts.results[0],sessionSeconds:Math.max(0,session.expires_at-now())});
+    }
+    if(['cms-list','cms-activity','cms-save','cms-publish-options','cms-publish'].includes(data.action)){
+      const session=await active(db,request);
+      if(!session)return fail(401,'login_required');
+      const writing=env.AXI_CMS_WRITE_ENABLED==='1'&&!env.AXI_ENROLLMENT_SECRET;
+      const publishing=writing&&env.AXI_CMS_PUBLISH_ENABLED==='1';
+      if(data.action==='cms-list'){
+        const rows=await listContent(db);
+        return reply({ok:true,...rows,writing,publishing});
+      }
+      if(data.action==='cms-activity')return reply({ok:true,activity:await activity(db)});
+      if(!writing)return fail(403,'cms_read_only');
+      if(!await rate(db,request))return fail(429,'try_later');
+      if(data.action==='cms-save'){
+        const draft=validateDraft(data.draft);
+        if(!draft)return fail(400,'invalid_content');
+        const row=await saveDraft(db,session.token_hash,now(),draft);
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
+      if(!publishing)return fail(403,'publish_disabled');
+      const publication=validatePublication(data.publication);
+      if(!publication)return fail(400,'invalid_content');
+      const operation=JSON.stringify(publication);
+      const current=await owner(db);
+      if(!current)return fail();
+      if(data.action==='cms-publish-options'){
+        const options=await generateAuthenticationOptions({rpID:RP,allowCredentials:[{id:current.credential_id,transports:['internal']}],userVerification:'required',timeout:60000});
+        const id=random();
+        await db.prepare('DELETE FROM axi_cms_stepup WHERE expires_at<=?').bind(now()).run();
+        await db.prepare('INSERT INTO axi_cms_stepup(id,session_hash,operation,challenge,expires_at) VALUES(?,?,?,?,?)').bind(id,session.token_hash,operation,options.challenge,now()+CHALLENGE_TTL).run();
+        return reply({ok:true,id,options});
+      }
+      if(!keyFormat(data.id))return fail();
+      const challenge=await db.prepare('DELETE FROM axi_cms_stepup WHERE id=? AND session_hash=? AND operation=? AND expires_at>? RETURNING challenge').bind(data.id,session.token_hash,operation,now()).first();
+      if(!challenge||data.credential?.id!==current.credential_id||data.credential?.authenticatorAttachment!=='platform')return fail();
+      const handle=data.credential.response?.userHandle;
+      if(handle!=null&&handle!==b64(USER))return fail();
+      let result;
+      try{
+        result=await verifyAuthenticationResponse({response:data.credential,expectedChallenge:challenge.challenge,expectedOrigin:ORIGIN,expectedRPID:RP,requireUserVerification:true,credential:{id:current.credential_id,publicKey:unb64(current.public_key),counter:current.counter,transports:['internal']}});
+      }catch{return fail();}
+      const info=result.authenticationInfo;
+      if(!result.verified||!info?.userVerified||info.credentialDeviceType!=='singleDevice'||info.credentialBackedUp)return fail();
+      const updated=await db.prepare('UPDATE axi_owner_credential SET counter=? WHERE slot=1 AND credential_id=? AND counter=? RETURNING slot').bind(info.newCounter,current.credential_id,current.counter).first();
+      if(!updated)return fail();
+      const rows=await publishPair(db,session.token_hash,now(),publication);
+      return rows.length===2?reply({ok:true,revisions:rows}):fail(409,'conflict');
     }
     if(!['enroll-options','enroll-verify','login-options','login-verify'].includes(data.action))return fail(400,'invalid_action');
     if(!await rate(db,request))return fail(429,'try_later');
