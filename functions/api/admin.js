@@ -1,3 +1,4 @@
+import {manifest,pageRows,draftInput,publicationInput,savePage,publishPage} from '../../lib/axi-pages.js';
 import { validateDraft, validatePublication, listContent, activity, saveDraft, publishPair } from '../../lib/axi-cms.js';
 import {
   generateRegistrationOptions, verifyRegistrationResponse,
@@ -118,11 +119,20 @@ export async function onRequest({request,env}) {
       ]);
       return reply({ok:true,published:published.results[0],drafts:drafts.results[0],sessionSeconds:Math.max(0,session.expires_at-now())});
     }
-    if(['cms-list','cms-activity','cms-save','cms-publish-options','cms-publish'].includes(data.action)){
+    if(['cms-list','cms-activity','cms-save','cms-publish-options','cms-publish','pages-list','pages-save','pages-publish-options','pages-publish'].includes(data.action)){
       const session=await active(db,request);
       if(!session)return fail(401,'login_required');
       const writing=env.AXI_CMS_WRITE_ENABLED==='1'&&!env.AXI_ENROLLMENT_SECRET;
       const publishing=writing&&env.AXI_CMS_PUBLISH_ENABLED==='1'&&env.AXI_DYNAMIC_ENABLED==='1';
+      const pageMode=data.action.startsWith('pages-');
+      const pagePublishing=writing&&env.AXI_PAGES_ENABLED==='1'&&env.AXI_PAGES_PUBLISH_ENABLED==='1';
+      if(data.action==='pages-list'){
+        const fields=await manifest(env,data.page);
+        if(!fields)return fail(400,'invalid_content');
+        const overrides=await pageRows(db,data.page);
+        if(overrides.length>1200)return fail(503,'unavailable');
+        return reply({ok:true,fields,overrides,writing,publishing:pagePublishing});
+      }
       if(data.action==='cms-list'){
         const rows=await listContent(db);
         return reply({ok:true,...rows,writing,publishing});
@@ -136,13 +146,21 @@ export async function onRequest({request,env}) {
         const row=await saveDraft(db,session.token_hash,now(),draft);
         return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
       }
-      if(!publishing)return fail(403,'publish_disabled');
-      const publication=validatePublication(data.publication);
+      if(data.action==='pages-save'){
+        const fields=await manifest(env,data.draft?.page);
+        const draft=fields&&draftInput(data.draft,fields);
+        if(!draft)return fail(400,'invalid_content');
+        const row=await savePage(db,session.token_hash,now(),draft);
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
+      if(!(pageMode?pagePublishing:publishing))return fail(403,'publish_disabled');
+      const fields=pageMode?await manifest(env,data.publication?.page):null;
+      const publication=pageMode?(fields&&publicationInput(data.publication,fields)):validatePublication(data.publication);
       if(!publication)return fail(400,'invalid_content');
-      const operation=JSON.stringify(publication);
+      const operation=JSON.stringify({kind:pageMode?'page':'project',publication});
       const current=await owner(db);
       if(!current)return fail();
-      if(data.action==='cms-publish-options'){
+      if(data.action==='cms-publish-options'||data.action==='pages-publish-options'){
         const options=await generateAuthenticationOptions({rpID:RP,allowCredentials:[{id:current.credential_id,transports:['internal']}],userVerification:'required',timeout:60000});
         const id=random();
         await db.prepare('DELETE FROM axi_cms_stepup WHERE expires_at<=?').bind(now()).run();
@@ -162,6 +180,10 @@ export async function onRequest({request,env}) {
       if(!result.verified||!info?.userVerified||info.credentialDeviceType!=='singleDevice'||info.credentialBackedUp)return fail();
       const updated=await db.prepare('UPDATE axi_owner_credential SET counter=? WHERE slot=1 AND credential_id=? AND counter=? RETURNING slot').bind(info.newCounter,current.credential_id,current.counter).first();
       if(!updated)return fail();
+      if(pageMode){
+        const row=await publishPage(db,session.token_hash,now(),publication);
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
       const rows=await publishPair(db,session.token_hash,now(),publication);
       return rows.length===2?reply({ok:true,revisions:rows}):fail(409,'conflict');
     }

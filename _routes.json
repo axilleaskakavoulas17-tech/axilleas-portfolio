@@ -11,7 +11,25 @@
     "/hardware.html",
     "/explorer",
     "/explorer.html",
-    "/projects/*"
+    "/projects/*",
+    "/about",
+    "/about.html",
+    "/contact",
+    "/contact.html",
+    "/explore",
+    "/explore.html",
+    "/lab",
+    "/lab.html",
+    "/journal",
+    "/journal.html",
+    "/downloads",
+    "/downloads.html",
+    "/gallery",
+    "/gallery.html",
+    "/privacy",
+    "/privacy.html",
+    "/reader",
+    "/reader.html"
   ],
   "exclude": []
 }

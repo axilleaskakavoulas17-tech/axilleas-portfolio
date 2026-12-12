@@ -8,3 +8,5 @@ input,select,textarea{background:#0e1410;color:#f2f4ee;width:100%}textarea{resiz
 @media(max-width:480px){.metrics,.fields{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}.toolbar>*{width:100%}}
 
 ::selection{background:var(--accent);color:#17210d}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline-color:var(--accent)}
+
+#page-field-list .project-row small{white-space:pre-wrap;overflow-wrap:anywhere}#page-field-note{overflow-wrap:anywhere}#page-editor textarea{line-height:1.55}#page-preview-box p{white-space:pre-wrap}
