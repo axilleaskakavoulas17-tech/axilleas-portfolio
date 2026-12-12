@@ -221,7 +221,7 @@ export async function onRequest({request,env}) {
       const updated=await db.prepare('UPDATE axi_owner_credential SET counter=? WHERE slot=1 AND credential_id=? AND counter=? RETURNING slot').bind(info.newCounter,current.credential_id,current.counter).first();
       if(!updated)return fail();
       if(navigationMode){
-        const row=await publishNavigation(db,session.token_hash,now(),publication);
+        const row=await publishNavigation(db,session.token_hash,now(),publication,env.AXI_BUILDER_ENABLED==='1');
         return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
       }
       if(builderMode){
