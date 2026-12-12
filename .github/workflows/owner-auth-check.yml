@@ -28,6 +28,7 @@ on:
       - 'migrations/0006_layout.sql'
       - 'tests/axi-layout.test.js'
       - 'about.html'
+      - 'gallery.html'
       - 'functions/api/appearance.js'
       - 'migrations/0005_appearance.sql'
       - 'tests/axi-appearance.test.js'
