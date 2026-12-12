@@ -1,5 +1,5 @@
 import {navigationRows,navigationDraft,navigationPublication,saveNavigation,publishNavigation} from '../../lib/axi-navigation.js';
-import {mediaCatalog,builderRows,builderDraft,builderPublication,saveBuilder,publishBuilder,builderLifecycle,changeBuilderLifecycle,builderPreview} from '../../lib/axi-builder.js';
+import {mediaCatalog,builderRows,builderDraft,builderPublication,saveBuilder,publishBuilder,builderLifecycle,changeBuilderLifecycle,builderPreview,embedPreviewImages} from '../../lib/axi-builder.js';
 import {sections,layoutRows,layoutDraft,layoutPublication,saveLayout,publishLayout} from '../../lib/axi-layout.js';
 import {appearanceRows,appearanceDraft,appearancePublication,saveAppearance,publishAppearance} from '../../lib/axi-appearance.js';
 import {manifest,pageRows,draftInput,publicationInput,savePage,publishPage} from '../../lib/axi-pages.js';
@@ -69,7 +69,7 @@ async function bodyJSON(request) {
   }finally{reader.releaseLock();}
 }
 const owner = db => db.prepare('SELECT credential_id,public_key,counter FROM axi_owner_credential WHERE slot=1').first();
-async function rate(db,request) {
+export async function rate(db,request) {
   const t=now(), window=Math.floor(t/60), ip=request.headers.get('CF-Connecting-IP')||'unknown';
   const suffix=':'+window, expiry=(window+2)*60;
   const global=await db.prepare('INSERT INTO axi_owner_rate(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<120 RETURNING hits').bind('global'+suffix,expiry).first();
@@ -95,7 +95,7 @@ async function consume(db,purpose,id) {
   const row=await db.prepare('DELETE FROM axi_owner_challenge WHERE id=? AND purpose=? AND expires_at>? RETURNING challenge').bind(id,purpose,now()).first();
   return row?.challenge||null;
 }
-async function active(db,request) {
+export async function active(db,request) {
   const token=sessionToken(request);
   if(!token)return null;
   return db.prepare('SELECT s.token_hash,s.expires_at FROM axi_owner_session s JOIN axi_owner_credential c ON c.slot=1 AND c.credential_id=s.credential_id WHERE s.token_hash=? AND s.expires_at>?').bind(await digest(token),now()).first();
@@ -138,10 +138,11 @@ export async function onRequest({request,env}) {
       const builderPublishing=writing&&env.AXI_BUILDER_ENABLED==='1'&&env.AXI_BUILDER_PUBLISH_ENABLED==='1';
       if(data.action==='builder-preview'){
         const draft=builderDraft({slug:data.slug,settings:data.settings,expectedRevision:0},await mediaCatalog(env));
-        const html=draft&&builderPreview(draft.slug,draft.settings,data.lang,data.theme);
+        let html=draft&&builderPreview(draft.slug,draft.settings,data.lang,data.theme);
+        if(html)html=await embedPreviewImages(html,draft.settings,db,session.token_hash,now());
         return html?reply({ok:true,html}):fail(400,'invalid_content');
       }
-      if(data.action==='media-list')return reply({ok:true,media:await mediaCatalog(env)});
+      if(data.action==='media-list')return reply({ok:true,media:await mediaCatalog(env),uploadEnabled:writing&&env.AXI_MEDIA_UPLOAD_ENABLED==='1'});
       if(data.action==='builder-list')return reply({ok:true,rows:await builderRows(db),media:await mediaCatalog(env),writing,publishing:builderPublishing});
       const layoutPublishing=writing&&env.AXI_LAYOUT_ENABLED==='1'&&env.AXI_LAYOUT_PUBLISH_ENABLED==='1';
       if(data.action==='layout-list'){
