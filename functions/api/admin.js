@@ -92,7 +92,7 @@ async function consume(db,purpose,id) {
 async function active(db,request) {
   const token=sessionToken(request);
   if(!token)return null;
-  return db.prepare('SELECT s.token_hash FROM axi_owner_session s JOIN axi_owner_credential c ON c.slot=1 AND c.credential_id=s.credential_id WHERE s.token_hash=? AND s.expires_at>?').bind(await digest(token),now()).first();
+  return db.prepare('SELECT s.token_hash,s.expires_at FROM axi_owner_session s JOIN axi_owner_credential c ON c.slot=1 AND c.credential_id=s.credential_id WHERE s.token_hash=? AND s.expires_at>?').bind(await digest(token),now()).first();
 }
 export async function onRequest({request,env}) {
   if(new URL(request.url).origin!==ORIGIN)return fail(404,'not_found');
@@ -109,12 +109,13 @@ export async function onRequest({request,env}) {
       return reply({ok:true},200,{'Set-Cookie':cookie('',0)});
     }
     if(data.action==='dashboard'){
-      if(!await active(db,request))return fail(401,'login_required');
+      const session=await active(db,request);
+      if(!session)return fail(401,'login_required');
       const [published,drafts]=await db.batch([
         db.prepare('SELECT COUNT(DISTINCT slug) AS projects,COUNT(*) AS entries FROM published_projects'),
         db.prepare('SELECT COUNT(DISTINCT slug) AS projects,COUNT(*) AS entries FROM draft_projects')
       ]);
-      return reply({ok:true,published:published.results[0],drafts:drafts.results[0],sessionSeconds:TTL});
+      return reply({ok:true,published:published.results[0],drafts:drafts.results[0],sessionSeconds:Math.max(0,session.expires_at-now())});
     }
     if(!['enroll-options','enroll-verify','login-options','login-verify'].includes(data.action))return fail(400,'invalid_action');
     if(!await rate(db,request))return fail(429,'try_later');
@@ -129,7 +130,7 @@ export async function onRequest({request,env}) {
           authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'discouraged',userVerification:'required'},
           supportedAlgorithmIDs:[-7,-257]
         });
-        return issue(db,'enroll',options);
+        return await issue(db,'enroll',options);
       }
       const challenge=await consume(db,'enroll',data.id);
       if(!challenge||data.credential?.authenticatorAttachment!=='platform')return fail();
@@ -146,7 +147,7 @@ export async function onRequest({request,env}) {
     if(!current)return fail();
     if(data.action==='login-options'){
       const options=await generateAuthenticationOptions({rpID:RP,allowCredentials:[{id:current.credential_id,transports:['internal']}],userVerification:'required',timeout:60000});
-      return issue(db,'login',options);
+      return await issue(db,'login',options);
     }
     const challenge=await consume(db,'login',data.id);
     if(!challenge||data.credential?.id!==current.credential_id||data.credential?.authenticatorAttachment!=='platform')return fail();
