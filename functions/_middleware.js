@@ -35,7 +35,7 @@ export async function onRequest(context){
  if(!projects&&!fields?.length&&!appearanceOn&&!layout&&!nav)return next();
  if(projects&&route.page==='detail'&&!staticCards.explorer.includes(route.slug)){
    const p=projects.find(x=>x.slug===route.slug);
-   if(p){const detail=new Response(genericDetail(p),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'}});return dynamicResponse(appearanceOn?applyAppearance(detail):detail);}
+   if(p){let detail=new Response(genericDetail(p),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'}});if(appearanceOn)detail=applyAppearance(detail);if(nav)detail=rewriteNavigation(detail,nav,url.pathname);return dynamicResponse(detail);}
  }
  const headers=new Headers(request.headers);
  for(const name of ['If-None-Match','If-Modified-Since','Range','If-Range'])headers.delete(name);
