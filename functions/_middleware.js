@@ -1,3 +1,4 @@
+import {publicNavigation,rewriteNavigation} from '../lib/axi-navigation.js';
 import {publicBuilder,builderHTML} from '../lib/axi-builder.js';
 import {sections,publicLayout,layoutResponse} from '../lib/axi-layout.js';
 import {ORIGIN,pageRoute,pairs,rewrite,genericDetail,dynamicResponse,staticCards} from '../lib/axi-public.js';
@@ -13,21 +14,25 @@ export async function onRequest(context){
    if(!html)return new Response(request.method==='HEAD'?null:'<!doctype html><title>Not found</title><p>Page not found. <a href="/">AXI</a></p>',{status:404,headers:h});
    if(env.AXI_APPEARANCE_ENABLED==='1')html=html.replace('</head>','<link rel="stylesheet" href="/api/appearance"></head>');
    h['X-AXI-Content']='d1';
-   return new Response(request.method==='HEAD'?null:html,{headers:h});
+   let response=new Response(request.method==='HEAD'?null:html,{headers:h});
+   if(request.method==='GET'&&env.AXI_NAVIGATION_ENABLED==='1'&&env.DB)try{const nav=await publicNavigation(env.DB);if(nav)response=rewriteNavigation(response,nav,url.pathname);}catch{}
+   return response;
  }
+ const navigationOn=env.AXI_NAVIGATION_ENABLED==='1'&&!!(route||page);
  const projectsOn=env.AXI_DYNAMIC_ENABLED==='1'&&!!route;
  const pagesOn=env.AXI_PAGES_ENABLED==='1'&&!!page;
  const layoutOn=env.AXI_LAYOUT_ENABLED==='1'&&!!sections(page);
  const appearanceOn=env.AXI_APPEARANCE_ENABLED==='1'&&!!(route||page);
- if(request.method!=='GET'||url.origin!==ORIGIN||!env.DB||(!projectsOn&&!pagesOn&&!appearanceOn&&!layoutOn))return next();
- let projects=null,fields=null,layout=null;
+ if(request.method!=='GET'||url.origin!==ORIGIN||!env.DB||(!projectsOn&&!pagesOn&&!appearanceOn&&!layoutOn&&!navigationOn))return next();
+ let projects=null,fields=null,layout=null,nav=null;
+ if(navigationOn)try{nav=await publicNavigation(env.DB);}catch{}
  if(layoutOn)try{layout=await publicLayout(env.DB,page);}catch{}
  if(projectsOn)try{
    const result=await env.DB.prepare('SELECT slug,lang,category,status,title,description,seo_title,seo_description,sort_order,revision FROM published_projects ORDER BY sort_order,slug,lang LIMIT 401').all();
    projects=pairs(result.results);
  }catch{}
  if(pagesOn)try{fields=await publicPageRows(env.DB,page);}catch{}
- if(!projects&&!fields?.length&&!appearanceOn&&!layout)return next();
+ if(!projects&&!fields?.length&&!appearanceOn&&!layout&&!nav)return next();
  if(projects&&route.page==='detail'&&!staticCards.explorer.includes(route.slug)){
    const p=projects.find(x=>x.slug===route.slug);
    if(p){const detail=new Response(genericDetail(p),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'}});return dynamicResponse(appearanceOn?applyAppearance(detail):detail);}
@@ -42,6 +47,7 @@ export async function onRequest(context){
    if(projects)rendered=rewrite(rendered,route,projects);
    if(fields?.length)rendered=rewritePage(rendered,fields);
    if(appearanceOn)rendered=applyAppearance(rendered);
+   if(nav)rendered=rewriteNavigation(rendered,nav,url.pathname);
    return dynamicResponse(rendered);
  }catch{return response;}
 }
