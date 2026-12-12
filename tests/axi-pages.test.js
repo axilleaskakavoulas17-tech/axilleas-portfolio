@@ -35,7 +35,7 @@ test('drafts stay private and cannot overwrite a newer revision; audit and publi
  assert.equal(await savePage(db,session,t,d),null);assert.equal((await publicPageRows(db,'about')).length,0);
  assert.equal(await publishPage(db,session,t,publication({draftRevision:2})),null);assert.equal(await publishPage(db,'wrong',t,p),null);
  assert.equal((await publishPage(db,session,t,p)).revision,1);
- assert.deepEqual(await publicPageRows(db,'about'),[{field_key:key,en:'New text',el:'Νέο κείμενο'}]);
+ assert.deepEqual((await publicPageRows(db,'about')).map(r=>({...r})),[{field_key:key,en:'New text',el:'Νέο κείμενο'}]);
  assert.equal(await publishPage(db,session,t,p),null);
  assert.equal((await savePage(db,session,t,draftInput(draft({expectedRevision:1,en:'Private newer draft'}),fields))).revision,2);
  assert.equal((await publicPageRows(db,'about'))[0].en,'New text');
