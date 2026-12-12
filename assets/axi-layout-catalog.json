@@ -64,5 +64,26 @@
       "en": "3D tech desk",
       "signature": "tech-desk"
     }
+  ],
+  "gallery": [
+    {
+      "id": "heading",
+      "el": "Τίτλος συλλογής",
+      "en": "Gallery heading",
+      "fixed": true,
+      "signature": "Gallery"
+    },
+    {
+      "id": "tour",
+      "el": "Πλήρης περιήγηση",
+      "en": "Full site tour",
+      "signature": "axi-new-tour"
+    },
+    {
+      "id": "live",
+      "el": "Περιήγηση στο ζωντανό site",
+      "en": "Explore live site",
+      "signature": "Explore the live website"
+    }
   ]
 }
