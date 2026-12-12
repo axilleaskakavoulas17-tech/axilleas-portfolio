@@ -16,10 +16,10 @@ def mark(source, sections):
     for i,(chunk,section) in enumerate(zip(chunks,sections)):
         if section['signature'] not in chunk.group():
             raise ValueError('Section signature changed: '+section['id'])
-        if i and html[chunks[i-1].end():chunk.start()].strip():
+        if i > 1 and html[chunks[i-1].end():chunk.start()].strip():
             raise ValueError('Non-contiguous sections')
-    start,end=chunks[0].start(),chunks[-1].end()
-    region='<!--AXI-LAYOUT:START-->'+''.join('<!--AXI-LAYOUT:'+s['id']+'-->'+c.group() for s,c in zip(sections,chunks))+'<!--AXI-LAYOUT:END-->'
+    start,end=chunks[1].start(),chunks[-1].end()
+    region='<!--AXI-LAYOUT:START-->'+''.join('<!--AXI-LAYOUT:'+s['id']+'-->'+c.group() for s,c in zip(sections[1:],chunks[1:]))+'<!--AXI-LAYOUT:END-->'
     result=html[:start]+region+html[end:]
     return source[:match.start()]+result+source[match.end():]
 
