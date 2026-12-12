@@ -1,9 +1,20 @@
+import {publicBuilder,builderHTML} from '../lib/axi-builder.js';
 import {sections,publicLayout,layoutResponse} from '../lib/axi-layout.js';
 import {ORIGIN,pageRoute,pairs,rewrite,genericDetail,dynamicResponse,staticCards} from '../lib/axi-public.js';
 import {pageName,publicPageRows,rewritePage} from '../lib/axi-pages.js';
 function applyAppearance(response){return new HTMLRewriter().on('head',{element(e){e.append('<link rel="stylesheet" href="/api/appearance">',{html:true});}}).transform(response);}
 export async function onRequest(context){
  const {request,env,next}=context,url=new URL(request.url),route=pageRoute(url.pathname),page=pageName(url.pathname);
+ const custom=/^\/p\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(url.pathname);
+ if(custom&&url.origin===ORIGIN&&['GET','HEAD'].includes(request.method)){
+   const h={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin'};
+   let html=null;
+   if(env.AXI_BUILDER_ENABLED==='1'&&env.DB)try{html=builderHTML(custom[1],await publicBuilder(env.DB,custom[1]));}catch{}
+   if(!html)return new Response(request.method==='HEAD'?null:'<!doctype html><title>Not found</title><p>Page not found. <a href="/">AXI</a></p>',{status:404,headers:h});
+   if(env.AXI_APPEARANCE_ENABLED==='1')html=html.replace('</head>','<link rel="stylesheet" href="/api/appearance"></head>');
+   h['X-AXI-Content']='d1';
+   return new Response(request.method==='HEAD'?null:html,{headers:h});
+ }
  const projectsOn=env.AXI_DYNAMIC_ENABLED==='1'&&!!route;
  const pagesOn=env.AXI_PAGES_ENABLED==='1'&&!!page;
  const layoutOn=env.AXI_LAYOUT_ENABLED==='1'&&!!sections(page);
