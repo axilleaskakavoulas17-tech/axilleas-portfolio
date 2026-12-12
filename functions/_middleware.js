@@ -14,7 +14,9 @@ export async function onRequest(context){
      return dynamicResponse(new Response(genericDetail(p),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'}}));
    }
  }
- const response=await next();
+ const headers=new Headers(request.headers);
+ for(const name of ['If-None-Match','If-Modified-Since','Range','If-Range'])headers.delete(name);
+ const response=await next(new Request(request,{headers}));
  if(response.status!==200||!response.headers.get('Content-Type')?.includes('text/html'))return response;
  try{return dynamicResponse(rewrite(response.clone(),route,projects));}catch{return response;}
 }
