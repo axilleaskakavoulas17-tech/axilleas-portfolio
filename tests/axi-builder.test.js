@@ -102,3 +102,16 @@ test('private preview uses public layout and has no scripts or navigable links',
  assert.ok(!/<script\b/.test(html));assert.ok(!/<a\b[^>]*\bhref=/.test(html));
  assert.ok(html.includes('&lt;script&gt;'));assert.equal(builderPreview('hello',value,'xx','light'),null);
 });
+
+test('visual block properties use finite safe tokens and preserve default content',()=>{
+ const styled={...value,blocks:[{...value.blocks[0],surface:'panel',padding:'roomy',size:'large'}]};
+ assert.deepEqual(builderSettings(styled,media),styled);
+ const html=builderHTML('hello',styled);
+ assert.match(html,/data-surface="panel" data-padding="roomy" data-size="large"/);
+ assert.match(builderHTML('hello',value),/data-surface="plain" data-padding="none" data-size="normal"/);
+ for(const [key,bad] of [['surface','url(https://evil.example)'],['padding','9999px'],['size','" onclick="alert(1)']]){
+  assert.equal(builderSettings({...value,blocks:[{...value.blocks[0],[key]:bad}]},media),null);
+ }
+ const preview=builderPreview('hello',styled,'en','dark');
+ assert.match(preview,/data-surface="panel" data-padding="roomy" data-size="large"/);
+});
