@@ -28,7 +28,7 @@ async function api(action,fields={}){
 }
 function locked(){
  generation++;logged=false;clearTimeout(timer);clearInterval(ticker);rows={published:[],drafts:[]};writing=false;publishing=false;dirty=false;revision=0;
- resetAnalytics();resetBackup();resetVersions();resetNavigation();resetBuilder();resetMedia();resetLayout();resetAppearance();resetPages();editor.reset();editor.hidden=true;byId('preview-box').hidden=true;
+ resetRelease();resetAnalytics();resetBackup();resetVersions();resetNavigation();resetBuilder();resetMedia();resetLayout();resetAppearance();resetPages();editor.reset();editor.hidden=true;byId('preview-box').hidden=true;
  for(const id of ['published','drafts','entries','preview-title','preview-description','preview-seo','preview-meta','editor-note','editor-title','release-note','session','mode'])byId(id).textContent='';
  byId('search').value='';byId('category-filter').value='';byId('secret').value='';
  byId('project-list').replaceChildren();byId('history-body').replaceChildren();
@@ -86,7 +86,7 @@ function updateControls(){
  byId('page-publish').disabled=!pageData?.publishing||busy||pageDirty||!pageSelected||!pageOverride(pageSelected,'draft');
 }
 function switchView(name){
- const titles={overview:'Επισκόπηση',projects:'Projects & SEO',pages:'Σελίδες & κείμενα',appearance:'Εμφάνιση',layout:'Διάταξη σελίδων',builder:'Page Builder',media:'Media Library',navigation:'Μενού & Footer',history:'Ιστορικό',backup:'Αντίγραφα',analytics:'Analytics'};
+ const titles={overview:'Επισκόπηση',projects:'Projects & SEO',pages:'Σελίδες & κείμενα',appearance:'Εμφάνιση',layout:'Διάταξη σελίδων',builder:'Page Builder',media:'Media Library',navigation:'Μενού & Footer',history:'Ιστορικό',backup:'Αντίγραφα',analytics:'Analytics',release:'Κατάσταση λειτουργιών'};
  if(!titles[name])return;
  byId('page-title').textContent=titles[name];
  document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!=='view-'+name);
@@ -131,7 +131,7 @@ async function loadContent(){
  byId('drafts').textContent=new Set(rows.drafts.map(x=>x.slug)).size;
  byId('entries').textContent=rows.published.length;
  byId('mode').textContent=publishing?'Publish enabled':writing?'Draft editing':'Read only';
- byId('release-note').textContent=publishing?'Δημοσίευση στη βάση και στο API. Οι στατικές σελίδες απαιτούν ξεχωριστή σύνδεση.':writing?'Μπορείς να αποθηκεύεις drafts. Η δημοσίευση στο API παραμένει κλειδωμένη.':'Η διαχείριση είναι μόνο ανάγνωση μέχρι την έγκριση ασφαλείας.';
+ byId('release-note').textContent=publishing?'Η δημοσίευση projects είναι ενεργή. Έλεγξε τις επιμέρους λειτουργίες στην Κατάσταση λειτουργιών.':writing?'Μπορείς να αποθηκεύεις drafts. Η δημοσίευση στο API παραμένει κλειδωμένη.':'Η διαχείριση είναι μόνο ανάγνωση μέχρι την έγκριση ασφαλείας.';
  renderList();updateControls();
 }
 async function show(){
@@ -166,7 +166,7 @@ byId('signin').addEventListener('click',()=>run(async()=>{
  if(logged)message.textContent='Η σύνδεση ολοκληρώθηκε.';
 }));
 byId('logout').addEventListener('click',()=>run(async()=>{try{await api('logout');message.textContent='Αποσυνδέθηκες.';}finally{locked();}}));
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{switchView(b.dataset.view);if(b.dataset.view==='analytics')run(loadAnalytics);if(b.dataset.view==='history')run(async()=>{await history();await loadVersions();});if(b.dataset.view==='pages'&&!pageData)run(()=>loadPage());if(b.dataset.view==='appearance'&&!appearanceData)run(loadAppearance);if(b.dataset.view==='layout'&&!layoutData)run(()=>loadLayout());if(b.dataset.view==='builder'&&!builderData)run(()=>loadBuilder());if(b.dataset.view==='media'&&!mediaData)run(loadMedia);if(b.dataset.view==='navigation'&&!navigationData)run(loadNavigation);}));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{switchView(b.dataset.view);if(b.dataset.view==='release')run(loadRelease);if(b.dataset.view==='analytics')run(loadAnalytics);if(b.dataset.view==='history')run(async()=>{await history();await loadVersions();});if(b.dataset.view==='pages'&&!pageData)run(()=>loadPage());if(b.dataset.view==='appearance'&&!appearanceData)run(loadAppearance);if(b.dataset.view==='layout'&&!layoutData)run(()=>loadLayout());if(b.dataset.view==='builder'&&!builderData)run(()=>loadBuilder());if(b.dataset.view==='media'&&!mediaData)run(loadMedia);if(b.dataset.view==='navigation'&&!navigationData)run(loadNavigation);}));
 byId('open-projects').addEventListener('click',()=>switchView('projects'));
 byId('search').addEventListener('input',renderList);byId('category-filter').addEventListener('change',renderList);
 byId('new-project').addEventListener('click',()=>loadEditor('','el',true));
@@ -814,3 +814,15 @@ byId('backup-media-save').addEventListener('click',()=>run(async()=>{
  await loadMedia();if(gen!==generation||!logged)throw Error('stale');
  byId('backup-media-status').textContent='Η εικόνα ανακτήθηκε με τον αρχικό κωδικό της.';message.textContent='Ανάκτηση εικόνας ολοκληρώθηκε.';
 }));
+
+function resetRelease(){for(const id of ['release-summary','release-modules','release-extra','release-schema'])byId(id).replaceChildren();}
+async function loadRelease(){
+ const data=await api('release-status');resetRelease();
+ const state=b=>b?'Ενεργό':'Ανενεργό';
+ byId('release-summary').textContent='Admin: '+state(data.admin)+' · Εγγραφή draft: '+state(data.writing)+' · Εγγραφή κλειδιού: '+(data.enrollmentOpen?'Ανοιχτή — έλεγξε τις ρυθμίσεις':'Κλειστή')+' · Συνεδρία: '+data.sessionMinutes+' λεπτά';
+ const root=byId('release-modules');
+ for(const item of data.modules){const tr=document.createElement('tr');for(const value of [item.name,state(item.render),state(item.publish)]){const td=document.createElement('td');td.textContent=value;tr.append(td);}root.append(tr);}
+ byId('release-extra').textContent='Media Upload: '+state(data.media)+' · Analytics: '+state(data.analytics);
+ byId('release-schema').textContent=data.missing.length?'Λείπουν πίνακες: '+data.missing.join(', '):'Όλοι οι αναμενόμενοι πίνακες υπάρχουν.';
+}
+byId('release-refresh').addEventListener('click',()=>run(loadRelease));
