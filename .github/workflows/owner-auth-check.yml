@@ -10,6 +10,25 @@ on:
       - 'lib/axi-public.js'
       - 'lib/axi-pages.js'
       - 'lib/axi-appearance.js'
+      - 'lib/axi-layout.js'
+      - 'lib/axi-builder.js'
+      - 'lib/axi-media.js'
+      - 'functions/api/media.js'
+      - 'migrations/0009_media.sql'
+      - 'tests/axi-media.test.js'
+      - 'lib/axi-navigation.js'
+      - 'migrations/0008_navigation.sql'
+      - 'tests/axi-navigation.test.js'
+      - 'tools/media_catalog.py'
+      - 'assets/axi-builder.css'
+      - 'migrations/0007_builder.sql'
+      - 'tests/axi-builder.test.js'
+      - 'tools/layout_sections.py'
+      - 'assets/axi-layout-catalog.json'
+      - 'migrations/0006_layout.sql'
+      - 'tests/axi-layout.test.js'
+      - 'about.html'
+      - 'gallery.html'
       - 'functions/api/appearance.js'
       - 'migrations/0005_appearance.sql'
       - 'tests/axi-appearance.test.js'
@@ -25,6 +44,8 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'assets/axi-admin.*'
+      - 'assets/axi-editor-history.js'
+      - 'tests/axi-editor-history.test.js'
       - 'assets/axi-avatar.*'
       - 'index.html'
       - 'admin.html'
@@ -46,4 +67,4 @@ jobs:
       - run: npm test
       - run: python3 -m unittest discover -s tests -p test_page_fields.py
       - run: python3 build_pages.py
-      - run: node --check assets/axi-avatar.js && node --check assets/axi-admin.js && node --check sw.js && node --check functions/api/admin.js && node --check lib/axi-cms.js && node --check lib/axi-public.js && node --check functions/_middleware.js && node --check lib/axi-pages.js && node --check lib/axi-appearance.js && node --check functions/api/appearance.js
+      - run: node --check assets/axi-avatar.js && node --check assets/axi-admin.js && node --check assets/axi-editor-history.js && node --check sw.js && node --check functions/api/admin.js && node --check lib/axi-cms.js && node --check lib/axi-public.js && node --check functions/_middleware.js && node --check lib/axi-pages.js && node --check lib/axi-navigation.js && node --check lib/axi-builder.js && node --check lib/axi-media.js && node --check functions/api/media.js && node --check lib/axi-layout.js && node --check lib/axi-appearance.js && node --check functions/api/appearance.js

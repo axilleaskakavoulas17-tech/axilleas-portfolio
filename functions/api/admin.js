@@ -1,3 +1,6 @@
+import {navigationRows,navigationDraft,navigationPublication,saveNavigation,publishNavigation} from '../../lib/axi-navigation.js';
+import {mediaCatalog,builderRows,builderDraft,builderPublication,saveBuilder,publishBuilder,builderLifecycle,changeBuilderLifecycle,builderPreview,embedPreviewImages} from '../../lib/axi-builder.js';
+import {sections,layoutRows,layoutDraft,layoutPublication,saveLayout,publishLayout} from '../../lib/axi-layout.js';
 import {appearanceRows,appearanceDraft,appearancePublication,saveAppearance,publishAppearance} from '../../lib/axi-appearance.js';
 import {manifest,pageRows,draftInput,publicationInput,savePage,publishPage} from '../../lib/axi-pages.js';
 import { validateDraft, validatePublication, listContent, activity, saveDraft, publishPair } from '../../lib/axi-cms.js';
@@ -66,7 +69,7 @@ async function bodyJSON(request) {
   }finally{reader.releaseLock();}
 }
 const owner = db => db.prepare('SELECT credential_id,public_key,counter FROM axi_owner_credential WHERE slot=1').first();
-async function rate(db,request) {
+export async function rate(db,request) {
   const t=now(), window=Math.floor(t/60), ip=request.headers.get('CF-Connecting-IP')||'unknown';
   const suffix=':'+window, expiry=(window+2)*60;
   const global=await db.prepare('INSERT INTO axi_owner_rate(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<120 RETURNING hits').bind('global'+suffix,expiry).first();
@@ -92,7 +95,7 @@ async function consume(db,purpose,id) {
   const row=await db.prepare('DELETE FROM axi_owner_challenge WHERE id=? AND purpose=? AND expires_at>? RETURNING challenge').bind(id,purpose,now()).first();
   return row?.challenge||null;
 }
-async function active(db,request) {
+export async function active(db,request) {
   const token=sessionToken(request);
   if(!token)return null;
   return db.prepare('SELECT s.token_hash,s.expires_at FROM axi_owner_session s JOIN axi_owner_credential c ON c.slot=1 AND c.credential_id=s.credential_id WHERE s.token_hash=? AND s.expires_at>?').bind(await digest(token),now()).first();
@@ -120,13 +123,32 @@ export async function onRequest({request,env}) {
       ]);
       return reply({ok:true,published:published.results[0],drafts:drafts.results[0],sessionSeconds:Math.max(0,session.expires_at-now())});
     }
-    if(['cms-list','cms-activity','cms-save','cms-publish-options','cms-publish','pages-list','pages-save','pages-publish-options','pages-publish','appearance-list','appearance-save','appearance-publish-options','appearance-publish'].includes(data.action)){
+    if(['cms-list','cms-activity','cms-save','cms-publish-options','cms-publish','pages-list','pages-save','pages-publish-options','pages-publish','appearance-list','appearance-save','appearance-publish-options','appearance-publish','layout-list','layout-save','layout-publish-options','layout-publish','builder-list','builder-save','builder-publish-options','builder-publish','builder-preview','builder-lifecycle-options','builder-lifecycle','media-list','navigation-list','navigation-save','navigation-publish-options','navigation-publish'].includes(data.action)){
       const session=await active(db,request);
       if(!session)return fail(401,'login_required');
       const writing=env.AXI_CMS_WRITE_ENABLED==='1'&&!env.AXI_ENROLLMENT_SECRET;
       const publishing=writing&&env.AXI_CMS_PUBLISH_ENABLED==='1'&&env.AXI_DYNAMIC_ENABLED==='1';
       const pageMode=data.action.startsWith('pages-');
       const appearanceMode=data.action.startsWith('appearance-');
+      const layoutMode=data.action.startsWith('layout-');
+      const builderMode=data.action.startsWith('builder-');
+      const navigationMode=data.action.startsWith('navigation-');
+      const navigationPublishing=writing&&env.AXI_NAVIGATION_ENABLED==='1'&&env.AXI_NAVIGATION_PUBLISH_ENABLED==='1';
+      if(data.action==='navigation-list')return reply({ok:true,...await navigationRows(db),writing,publishing:navigationPublishing});
+      const builderPublishing=writing&&env.AXI_BUILDER_ENABLED==='1'&&env.AXI_BUILDER_PUBLISH_ENABLED==='1';
+      if(data.action==='builder-preview'){
+        const draft=builderDraft({slug:data.slug,settings:data.settings,expectedRevision:0},await mediaCatalog(env));
+        let html=draft&&builderPreview(draft.slug,draft.settings,data.lang,data.theme);
+        if(html)html=await embedPreviewImages(html,draft.settings,db,session.token_hash,now());
+        return html?reply({ok:true,html}):fail(400,'invalid_content');
+      }
+      if(data.action==='media-list')return reply({ok:true,media:await mediaCatalog(env),uploadEnabled:writing&&env.AXI_MEDIA_UPLOAD_ENABLED==='1'});
+      if(data.action==='builder-list')return reply({ok:true,rows:await builderRows(db),media:await mediaCatalog(env),writing,publishing:builderPublishing});
+      const layoutPublishing=writing&&env.AXI_LAYOUT_ENABLED==='1'&&env.AXI_LAYOUT_PUBLISH_ENABLED==='1';
+      if(data.action==='layout-list'){
+        const available=sections(data.page);if(!available)return fail(400,'invalid_content');
+        return reply({ok:true,sections:available,...await layoutRows(db,data.page),writing,publishing:layoutPublishing});
+      }
       const appearancePublishing=writing&&env.AXI_APPEARANCE_ENABLED==='1'&&env.AXI_APPEARANCE_PUBLISH_ENABLED==='1';
       if(data.action==='appearance-list')return reply({ok:true,...await appearanceRows(db),writing,publishing:appearancePublishing});
       const pagePublishing=writing&&env.AXI_PAGES_ENABLED==='1'&&env.AXI_PAGES_PUBLISH_ENABLED==='1';
@@ -162,14 +184,32 @@ export async function onRequest({request,env}) {
         const row=await saveAppearance(db,session.token_hash,now(),draft);
         return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
       }
-      if(!(appearanceMode?appearancePublishing:pageMode?pagePublishing:publishing))return fail(403,'publish_disabled');
+      if(data.action==='layout-save'){
+        const draft=layoutDraft(data.draft);if(!draft)return fail(400,'invalid_content');
+        const row=await saveLayout(db,session.token_hash,now(),draft);
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
+      if(data.action==='builder-save'){
+        const draft=builderDraft(data.draft,await mediaCatalog(env));if(!draft)return fail(400,'invalid_content');
+        const row=await saveBuilder(db,session.token_hash,now(),draft);
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
+      if(data.action==='navigation-save'){
+        const draft=navigationDraft(data.draft);if(!draft)return fail(400,'invalid_content');
+        const row=await saveNavigation(db,session.token_hash,now(),draft);
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
+      const lifecycle=data.action.startsWith('builder-lifecycle');
+      const lifecycleInput=lifecycle?builderLifecycle(data.publication):null;
+      if(lifecycle&&!lifecycleInput)return fail(400,'invalid_content');
+      if(!(navigationMode?navigationPublishing:builderMode?(lifecycle&&lifecycleInput.operation==='archive-draft'?writing:builderPublishing):layoutMode?layoutPublishing:appearanceMode?appearancePublishing:pageMode?pagePublishing:publishing))return fail(403,'publish_disabled');
       const fields=pageMode?await manifest(env,data.publication?.page):null;
-      const publication=appearanceMode?appearancePublication(data.publication):pageMode?(fields&&publicationInput(data.publication,fields)):validatePublication(data.publication);
+      const publication=navigationMode?navigationPublication(data.publication):builderMode?(lifecycle?lifecycleInput:builderPublication(data.publication)):layoutMode?layoutPublication(data.publication):appearanceMode?appearancePublication(data.publication):pageMode?(fields&&publicationInput(data.publication,fields)):validatePublication(data.publication);
       if(!publication)return fail(400,'invalid_content');
-      const operation=JSON.stringify({kind:appearanceMode?'appearance':pageMode?'page':'project',publication});
+      const operation=JSON.stringify({kind:navigationMode?'navigation':builderMode?(lifecycle?'builder-lifecycle':'builder'):layoutMode?'layout':appearanceMode?'appearance':pageMode?'page':'project',publication});
       const current=await owner(db);
       if(!current)return fail();
-      if(data.action==='cms-publish-options'||data.action==='pages-publish-options'||data.action==='appearance-publish-options'){
+      if(data.action==='cms-publish-options'||data.action==='pages-publish-options'||data.action==='appearance-publish-options'||data.action==='layout-publish-options'||data.action==='builder-publish-options'||data.action==='navigation-publish-options'||data.action==='builder-lifecycle-options'){
         const options=await generateAuthenticationOptions({rpID:RP,allowCredentials:[{id:current.credential_id,transports:['internal']}],userVerification:'required',timeout:60000});
         const id=random();
         await db.prepare('DELETE FROM axi_cms_stepup WHERE expires_at<=?').bind(now()).run();
@@ -189,6 +229,22 @@ export async function onRequest({request,env}) {
       if(!result.verified||!info?.userVerified||info.credentialDeviceType!=='singleDevice'||info.credentialBackedUp)return fail();
       const updated=await db.prepare('UPDATE axi_owner_credential SET counter=? WHERE slot=1 AND credential_id=? AND counter=? RETURNING slot').bind(info.newCounter,current.credential_id,current.counter).first();
       if(!updated)return fail();
+      if(navigationMode){
+        const row=await publishNavigation(db,session.token_hash,now(),publication,env.AXI_BUILDER_ENABLED==='1');
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
+      if(lifecycle){
+        const row=await changeBuilderLifecycle(db,session.token_hash,now(),publication);
+        return row?reply({ok:true,revision:row.revision}):fail(409,publication.operation==='withdraw-page'?'withdrawal_conflict':'conflict');
+      }
+      if(builderMode){
+        const row=await publishBuilder(db,session.token_hash,now(),publication,await mediaCatalog(env));
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
+      if(layoutMode){
+        const row=await publishLayout(db,session.token_hash,now(),publication);
+        return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
       if(appearanceMode){
         const row=await publishAppearance(db,session.token_hash,now(),publication);
         return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');

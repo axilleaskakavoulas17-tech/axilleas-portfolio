@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS axi_media (
+ id TEXT PRIMARY KEY CHECK(length(id)=64),
+ bytes INTEGER NOT NULL CHECK(bytes BETWEEN 1 AND 262144),
+ image BLOB NOT NULL CHECK(length(image)=bytes),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
