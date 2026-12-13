@@ -14,3 +14,6 @@
 
 /assets/axi-editor-history.js
   Cache-Control: no-store
+
+/assets/axi-backup-format.js
+  Cache-Control: no-store

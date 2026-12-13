@@ -1,3 +1,7 @@
+import {analyticsReport} from '../../lib/axi-analytics.js';
+import {checkImport,importDraft} from '../../lib/axi-import.js';
+import {backupState,backupChunk} from '../../lib/axi-backup.js';
+import {versionList,versionDetail,restoreVersion} from '../../lib/axi-versions.js';
 import {navigationRows,navigationDraft,navigationPublication,saveNavigation,publishNavigation} from '../../lib/axi-navigation.js';
 import {mediaCatalog,builderRows,builderDraft,builderPublication,saveBuilder,publishBuilder,builderLifecycle,changeBuilderLifecycle,builderPreview,embedPreviewImages} from '../../lib/axi-builder.js';
 import {sections,layoutRows,layoutDraft,layoutPublication,saveLayout,publishLayout} from '../../lib/axi-layout.js';
@@ -123,7 +127,7 @@ export async function onRequest({request,env}) {
       ]);
       return reply({ok:true,published:published.results[0],drafts:drafts.results[0],sessionSeconds:Math.max(0,session.expires_at-now())});
     }
-    if(['cms-list','cms-activity','cms-save','cms-publish-options','cms-publish','pages-list','pages-save','pages-publish-options','pages-publish','appearance-list','appearance-save','appearance-publish-options','appearance-publish','layout-list','layout-save','layout-publish-options','layout-publish','builder-list','builder-save','builder-publish-options','builder-publish','builder-preview','builder-lifecycle-options','builder-lifecycle','media-list','navigation-list','navigation-save','navigation-publish-options','navigation-publish'].includes(data.action)){
+    if(['cms-list','cms-activity','cms-save','cms-publish-options','cms-publish','pages-list','pages-save','pages-publish-options','pages-publish','appearance-list','appearance-save','appearance-publish-options','appearance-publish','layout-list','layout-save','layout-publish-options','layout-publish','builder-list','builder-save','builder-publish-options','builder-publish','builder-preview','builder-lifecycle-options','builder-lifecycle','media-list','navigation-list','navigation-save','navigation-publish-options','navigation-publish','versions-list','versions-detail','versions-restore','backup-state','backup-chunk','backup-import-check','backup-import-draft','analytics-report'].includes(data.action)){
       const session=await active(db,request);
       if(!session)return fail(401,'login_required');
       const writing=env.AXI_CMS_WRITE_ENABLED==='1'&&!env.AXI_ENROLLMENT_SECRET;
@@ -134,6 +138,25 @@ export async function onRequest({request,env}) {
       const builderMode=data.action.startsWith('builder-');
       const navigationMode=data.action.startsWith('navigation-');
       const navigationPublishing=writing&&env.AXI_NAVIGATION_ENABLED==='1'&&env.AXI_NAVIGATION_PUBLISH_ENABLED==='1';
+      if(data.action==='analytics-report'){
+        const report=await analyticsReport(db,data.days);return report?reply({ok:true,enabled:env.AXI_ANALYTICS_ENABLED==='1',...report}):fail(400,'invalid_content');
+      }
+      if(data.action==='backup-import-check'){
+        const result=await checkImport(env,data.table,data.row);
+        return result?reply({ok:true,expectedRevision:result.expectedRevision,kind:result.candidate.kind,item:result.candidate.item,subkey:result.candidate.subkey,writing}):fail(400,'invalid_content');
+      }
+      if(data.action==='backup-state')return reply({ok:true,stamp:await backupState(db)});
+      if(data.action==='backup-chunk'){
+        const result=await backupChunk(db,data.table,data.after,data.stamp);
+        if(!result)return fail(400,'invalid_content');
+        return result.changed?fail(409,'backup_changed'):reply({ok:true,...result});
+      }
+      if(data.action==='versions-list'){
+        const result=await versionList(db,{before:data.before??null,kind:data.kind??null});return result?reply({ok:true,...result}):fail(400,'invalid_content');
+      }
+      if(data.action==='versions-detail'){
+        const result=await versionDetail(db,data.id);return result?reply({ok:true,version:result}):fail(404,'not_found');
+      }
       if(data.action==='navigation-list')return reply({ok:true,...await navigationRows(db),writing,publishing:navigationPublishing});
       const builderPublishing=writing&&env.AXI_BUILDER_ENABLED==='1'&&env.AXI_BUILDER_PUBLISH_ENABLED==='1';
       if(data.action==='builder-preview'){
@@ -166,6 +189,12 @@ export async function onRequest({request,env}) {
       if(data.action==='cms-activity')return reply({ok:true,activity:await activity(db)});
       if(!writing)return fail(403,'cms_read_only');
       if(!await rate(db,request))return fail(429,'try_later');
+      if(data.action==='backup-import-draft'){
+        const row=await importDraft(env,session.token_hash,now(),data);return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
+      if(data.action==='versions-restore'){
+        const row=await restoreVersion(env,session.token_hash,now(),data);return row?reply({ok:true,revision:row.revision}):fail(409,'conflict');
+      }
       if(data.action==='cms-save'){
         const draft=validateDraft(data.draft);
         if(!draft)return fail(400,'invalid_content');

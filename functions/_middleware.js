@@ -1,10 +1,11 @@
+import {collectView} from '../lib/axi-analytics.js';
 import {publicNavigation,rewriteNavigation} from '../lib/axi-navigation.js';
 import {publicBuilder,builderHTML} from '../lib/axi-builder.js';
 import {sections,publicLayout,layoutResponse} from '../lib/axi-layout.js';
 import {ORIGIN,pageRoute,pairs,rewrite,genericDetail,dynamicResponse,staticCards} from '../lib/axi-public.js';
 import {pageName,publicPageRows,rewritePage} from '../lib/axi-pages.js';
 function applyAppearance(response){return new HTMLRewriter().on('head',{element(e){e.append('<link rel="stylesheet" href="/api/appearance">',{html:true});}}).transform(response);}
-export async function onRequest(context){
+async function renderRequest(context){
  const {request,env,next}=context,url=new URL(request.url),route=pageRoute(url.pathname),page=pageName(url.pathname);
  const custom=/^\/p\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(url.pathname);
  if(custom&&url.origin===ORIGIN&&['GET','HEAD'].includes(request.method)){
@@ -51,3 +52,5 @@ export async function onRequest(context){
    return dynamicResponse(rendered);
  }catch{return response;}
 }
+
+export async function onRequest(context){return collectView(context,await renderRequest(context));}

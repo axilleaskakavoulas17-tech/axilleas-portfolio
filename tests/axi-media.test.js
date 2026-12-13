@@ -66,3 +66,21 @@ test('authenticated upload API returns an image visible privately, not anonymous
  assert.deepEqual(new Uint8Array(await privateImage.arrayBuffer()),image);
  assert.equal((await onRequest({request:new Request(origin+data.path),env})).status,404);
 });
+
+test('backup media restore preserves exact ID and bytes, rejects mismatches before write',async()=>{
+ const {sql,db}=setup(),token='C'.repeat(43),hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('base64url');
+ sql.prepare('INSERT INTO axi_owner_session VALUES(?,?,?)').run(hash,'credential',Math.floor(Date.now()/1000)+1800);
+ const id=Buffer.from(await crypto.subtle.digest('SHA-256',image)).toString('hex');
+ const env={DB:db,AXI_MEDIA_UPLOAD_ENABLED:'1',AXI_ADMIN_ENABLED:'1',AXI_CMS_WRITE_ENABLED:'1'};
+ const req=(query,cookie='__Host-axi_owner='+token)=>new Request(origin+'/api/media?'+query,{method:'POST',headers:{Origin:origin,'Content-Type':'image/jpeg',Cookie:cookie},body:image});
+ const call=(query,cookie)=>onRequest({request:req(query,cookie),env});
+ assert.equal((await call('restore='+'0'.repeat(64))).status,400);
+ assert.equal((await call('restore='+id+'&extra=1')).status,400);
+ assert.equal((await call('restore='+id,'')).status,401);
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM axi_media').get().n,0);
+ const result=await call('restore='+id);assert.equal(result.status,200);assert.deepEqual(await result.json(),{ok:true,path:uploadPath(id),bytes:image.length});
+ assert.equal((await call('restore='+id)).status,200);
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM axi_media').get().n,1);
+ assert.deepEqual(new Uint8Array(sql.prepare('SELECT image FROM axi_media').get().image),image);
+ assert.equal((await onRequest({request:new Request(origin+uploadPath(id)),env})).status,404);
+});
