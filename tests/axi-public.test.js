@@ -76,3 +76,11 @@ test('generated project HEAD and GET are consistent, missing projects are not in
   assert.equal(missing.status,404);assert.equal(missing.headers.get('X-Robots-Tag'),'noindex');if(method==='HEAD')assert.equal(await missing.text(),'');
  }
 });
+
+test('generated detail includes complete escaped social metadata',()=>{
+ const p=pairs(pair({seo_title:'Title & "quote"',seo_description:'A <description>'}))[0],html=genericDetail(p);
+ assert.ok(html.includes('property="og:url" content="'+origin+'/projects/new-project"'));
+ assert.ok(html.includes('name="twitter:title" content="Title &amp; &quot;quote&quot;"'));
+ assert.ok(html.includes('name="twitter:description" content="A &lt;description&gt;"'));
+ assert.ok(html.includes('property="og:image" content="'+origin+'/assets/social-card.jpg"'));
+});
