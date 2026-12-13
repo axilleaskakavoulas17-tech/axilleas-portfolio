@@ -30,7 +30,8 @@
     "/privacy.html",
     "/reader",
     "/reader.html",
-    "/p/*"
+    "/p/*",
+    "/sitemap.xml"
   ],
   "exclude": []
 }

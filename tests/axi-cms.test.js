@@ -66,3 +66,17 @@ test('valid session cannot write unless explicit flag and enrollment removed',as
   }
  }
 });
+
+test('catalog limits prevent new rows from locking list rendering while permitting updates',async()=>{
+ const {sql,db}=setup(),insert=sql.prepare("INSERT INTO draft_projects(slug,lang,category,status,title,description,seo_title,seo_description) VALUES(? ,?,'software','concept','Title','Body','SEO','Meta')");
+ for(let i=0;i<200;i++)for(const lang of ['en','el'])insert.run('item-'+i,lang);
+ assert.equal((await listContent(db)).drafts.length,400);
+ assert.equal(await saveDraft(db,token,t,validateDraft(input())),null);
+ assert.equal((await saveDraft(db,token,t,validateDraft(input('el',{slug:'item-0',title:'Changed',sort_order:0,expectedRevision:1})))).revision,2);
+ sql.exec("INSERT INTO published_projects(slug,lang,category,status,title,description,seo_title,seo_description) SELECT slug,lang,category,status,title,description,seo_title,seo_description FROM draft_projects");
+ assert.equal((await publishPair(db,token,t,pair({slug:'item-0',draftEl:2,publishedEn:1,publishedEl:1}))).length,2);
+ sql.exec("DELETE FROM draft_projects WHERE slug='item-1'");
+ for(const lang of ['en','el'])await saveDraft(db,token,t,validateDraft(input(lang)));
+ assert.equal((await publishPair(db,token,t,pair())).length,0);
+ assert.equal((await listContent(db)).published.length,400);
+});

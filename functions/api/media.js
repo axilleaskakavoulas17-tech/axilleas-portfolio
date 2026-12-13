@@ -7,9 +7,10 @@ const fail=(status,error)=>reply({ok:false,error},status);
 const now=()=>Math.floor(Date.now()/1000);
 export async function onRequest({request,env}){
  const url=new URL(request.url);
- if(url.origin!==ORIGIN||!env.DB||env.AXI_MEDIA_UPLOAD_ENABLED!=='1')return fail(404,'not_found');
+ if(url.origin!==ORIGIN||!env.DB)return fail(404,'not_found');
  try{
   if(request.method==='POST'){
+   if(env.AXI_MEDIA_UPLOAD_ENABLED!=='1')return fail(404,'not_found');
    if(request.headers.get('Origin')!==ORIGIN||(request.headers.has('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin'))return fail(403,'denied');
    if(env.AXI_ADMIN_ENABLED!=='1')return fail(503,'disabled');
    const session=await active(env.DB,request);if(!session)return fail(401,'login_required');

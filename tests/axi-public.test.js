@@ -60,7 +60,19 @@ test('disabled flag, preview, admin and DB failure pass through',async()=>{
 });
 test('new project renders from published data without touching static asset',async()=>{
  let sql='';
- const db={prepare(query){sql=query;return {async all(){return {results:pair()}}}}};
+ const db={prepare(query){sql=query;return {bind(slug){assert.equal(slug,'new-project');return {async all(){return {results:pair()}}}}}}};
  const r=await onRequest({request:new Request(origin+'/projects/new-project'),env:{DB:db,AXI_DYNAMIC_ENABLED:'1'},next:()=>{throw Error('should not call')}});
  assert.match(sql,/FROM published_projects/);assert.doesNotMatch(sql,/draft_projects/);assert.equal(r.status,200);assert.equal(r.headers.get('X-AXI-Content'),'d1');assert.match(await r.text(),/Description/);
+});
+
+test('generated project HEAD and GET are consistent, missing projects are not indexed',async()=>{
+ const DB={prepare(sql){assert.match(sql,/WHERE slug=\?/);return {bind(slug){return {async all(){return {results:slug==='new-project'?pair():[]}}}}}}};
+ const env={DB,AXI_DYNAMIC_ENABLED:'1'},next=()=>{throw Error('must not fall back')};
+ for(const method of ['GET','HEAD']){
+  const found=await onRequest({request:new Request(origin+'/projects/new-project',{method}),env,next});
+  assert.equal(found.status,200);assert.equal(found.headers.get('Cache-Control'),'no-store');
+  const body=await found.text();assert.equal(method==='HEAD'?body==='':body.includes('Description'),true);
+  const missing=await onRequest({request:new Request(origin+'/projects/missing-project',{method}),env,next});
+  assert.equal(missing.status,404);assert.equal(missing.headers.get('X-Robots-Tag'),'noindex');if(method==='HEAD')assert.equal(await missing.text(),'');
+ }
 });
