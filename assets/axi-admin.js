@@ -17,7 +17,7 @@ const message=byId('status'), login=byId('login'), dashboard=byId('dashboard'), 
 const fields=['slug','lang','category','status','sort_order','title','description','seo_title','seo_description'];
 const field=k=>byId(k==='status'?'project-status':k);
 let timer, ticker, deadline=0, busy=false, generation=0, logged=false, rows={published:[],drafts:[]}, writing=false,publishing=false, revision=0,dirty=false;
-const messages={backup_changed:'Το περιεχόμενο άλλαξε κατά την εξαγωγή. Δοκίμασε ξανά χωρίς ταυτόχρονες αλλαγές.',backup_limit:'Το αντίγραφο υπερβαίνει τα όρια αυτής της λειτουργίας. Χρησιμοποίησε εξαγωγή D1.',backup_invalid:'Μη έγκυρο αρχείο αντιγράφου.',backup_checksum:'Ο έλεγχος ακεραιότητας απέτυχε.',disabled:'Η πρόσβαση δεν έχει ενεργοποιηθεί.',device_not_accepted:'Χρησιμοποίησε τοπικό Windows Hello, χωρίς συγχρονισμό.',try_later:'Πάρα πολλές προσπάθειες. Δοκίμασε αργότερα.',denied:'Η πρόσβαση απορρίφθηκε.',unavailable:'Η υπηρεσία δεν είναι διαθέσιμη. Έλεγξε τη βάση και τις ρυθμίσεις.',login_required:'Η συνεδρία έληξε. Συνδέσου ξανά.',cms_read_only:'Η επεξεργασία είναι απενεργοποιημένη.',publish_disabled:'Η δημοσίευση είναι απενεργοποιημένη.',invalid_content:'Έλεγξε τα πεδία και τις δύο γλωσσικές εκδόσεις.',conflict:'Το περιεχόμενο άλλαξε ή η συνεδρία έληξε. Ανανέωσε πριν επαναλάβεις.',withdrawal_conflict:'Η απόσυρση δεν ολοκληρώθηκε. Έλεγξε συνδέσμους από δημοσιευμένο μενού ή άλλες σελίδες και ανανέωσε.',browser:'Χρειάζεται ενημερωμένος Chrome ή Edge.',invalid_image:'Η εικόνα δεν είναι συμβατή ή υπερβαίνει τα όρια.',media_limit:'Το όριο αποθήκευσης έφτασε ή η συνεδρία έληξε.'};
+const messages={media_disabled:'Η ανάκτηση εικόνων απαιτεί ενεργοποιημένο Media Upload.',backup_changed:'Το περιεχόμενο άλλαξε κατά την εξαγωγή. Δοκίμασε ξανά χωρίς ταυτόχρονες αλλαγές.',backup_limit:'Το αντίγραφο υπερβαίνει τα όρια αυτής της λειτουργίας. Χρησιμοποίησε εξαγωγή D1.',backup_invalid:'Μη έγκυρο αρχείο αντιγράφου.',backup_checksum:'Ο έλεγχος ακεραιότητας απέτυχε.',disabled:'Η πρόσβαση δεν έχει ενεργοποιηθεί.',device_not_accepted:'Χρησιμοποίησε τοπικό Windows Hello, χωρίς συγχρονισμό.',try_later:'Πάρα πολλές προσπάθειες. Δοκίμασε αργότερα.',denied:'Η πρόσβαση απορρίφθηκε.',unavailable:'Η υπηρεσία δεν είναι διαθέσιμη. Έλεγξε τη βάση και τις ρυθμίσεις.',login_required:'Η συνεδρία έληξε. Συνδέσου ξανά.',cms_read_only:'Η επεξεργασία είναι απενεργοποιημένη.',publish_disabled:'Η δημοσίευση είναι απενεργοποιημένη.',invalid_content:'Έλεγξε τα πεδία και τις δύο γλωσσικές εκδόσεις.',conflict:'Το περιεχόμενο άλλαξε ή η συνεδρία έληξε. Ανανέωσε πριν επαναλάβεις.',withdrawal_conflict:'Η απόσυρση δεν ολοκληρώθηκε. Έλεγξε συνδέσμους από δημοσιευμένο μενού ή άλλες σελίδες και ανανέωσε.',browser:'Χρειάζεται ενημερωμένος Chrome ή Edge.',invalid_image:'Η εικόνα δεν είναι συμβατή ή υπερβαίνει τα όρια.',media_limit:'Το όριο αποθήκευσης έφτασε ή η συνεδρία έληξε.'};
 async function api(action,fields={}){
  const gen=generation;
  const res=await fetch('/api/admin',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
@@ -53,6 +53,7 @@ function updateControls(){
  byId('backup-inspect').disabled=busy||!logged;
  byId('backup-import-check').disabled=busy||!logged||!selectedImport();
  byId('backup-import-save').disabled=busy||!logged||!writing||!importPlan;
+ byId('backup-media-save').disabled=busy||!logged||!writing||!selectedBackupMedia();
  byId('version-restore').disabled=busy||!writing||!versionSelection;
  byId('versions-next').disabled=busy||!versionCursor;
  byId('save-draft').disabled=!writing||busy;
@@ -682,7 +683,7 @@ byId('version-restore').addEventListener('click',()=>run(async()=>{
 }));
 
 let importedTables=null,importPlan=null;
-function clearImport(){importedTables=null;importPlan=null;byId('backup-import').hidden=true;for(const id of ['backup-import-table','backup-import-row'])byId(id).replaceChildren();for(const id of ['backup-import-preview','backup-import-status'])byId(id).textContent='';}
+function clearImport(){clearBackupMedia();importedTables=null;importPlan=null;byId('backup-import').hidden=true;for(const id of ['backup-import-table','backup-import-row'])byId(id).replaceChildren();for(const id of ['backup-import-preview','backup-import-status'])byId(id).textContent='';}
 function resetBackup(){clearImport();byId('backup-progress').textContent='';byId('backup-file').value='';byId('backup-report').textContent='';byId('backup-report').hidden=true;}
 byId('backup-all').addEventListener('click',()=>run(async()=>{
  if(!logged)return;
@@ -736,7 +737,7 @@ function updateImportRows(){
 function showImport(tables){
  importedTables=tables;const root=byId('backup-import-table');root.replaceChildren();
  for(const table of importableTables)if(tables[table].length)root.append(new Option(table+' ('+tables[table].length+')',table));
- byId('backup-import').hidden=!root.options.length;updateImportRows();
+ byId('backup-import').hidden=!root.options.length;updateImportRows();showBackupMedia();
 }
 byId('backup-file').addEventListener('change',()=>{clearImport();byId('backup-report').hidden=true;byId('backup-report').textContent='';updateControls();});
 byId('backup-import-table').addEventListener('change',updateImportRows);
@@ -783,3 +784,33 @@ async function loadAnalytics(){
  for(const row of data.top){const item=document.createElement('div');item.className='analytics-rank';const label=document.createElement('span');label.textContent=row.path;const value=document.createElement('strong');value.textContent=format(row.views);const bar=document.createElement('progress');bar.max=Math.max(1,data.top[0].views);bar.value=row.views;bar.setAttribute('aria-label',row.path+' '+row.views+' προβολές');item.append(label,value,bar);top.append(item);}
 }
 byId('analytics-refresh').addEventListener('click',()=>run(loadAnalytics));byId('analytics-days').addEventListener('change',()=>run(loadAnalytics));
+
+function selectedBackupMedia(){
+ const index=byId('backup-media-row').value;return index!==''?importedTables?.axi_media?.[Number(index)]||null:null;
+}
+function clearBackupMedia(){
+ byId('backup-media-restore').hidden=true;byId('backup-media-row').replaceChildren();byId('backup-media-preview').removeAttribute('src');byId('backup-media-preview').hidden=true;byId('backup-media-status').textContent='';
+}
+function previewBackupMedia(){
+ const row=selectedBackupMedia(),img=byId('backup-media-preview');
+ img.hidden=!row;img.removeAttribute('src');if(row)img.src='data:image/jpeg;base64,'+row.image_base64;
+ byId('backup-media-status').textContent='';updateControls();
+}
+function showBackupMedia(){
+ clearBackupMedia();const root=byId('backup-media-row');
+ for(const [i,row] of (importedTables?.axi_media||[]).entries())root.append(new Option(row.id.slice(0,16)+'… · '+row.bytes+' bytes',String(i)));
+ byId('backup-media-restore').hidden=!root.options.length;previewBackupMedia();
+}
+byId('backup-media-row').addEventListener('change',previewBackupMedia);
+byId('backup-media-save').addEventListener('click',()=>run(async()=>{
+ if(!writing)return;const row=selectedBackupMedia();if(!row)return;
+ const gen=generation;
+ if(!window.confirm('Ανάκτηση της αρχικής εικόνας; Αν χρησιμοποιείται ήδη σε δημοσιευμένη σελίδα, μπορεί να γίνει ξανά δημόσια διαθέσιμη.'))return;
+ const bytes=Uint8Array.from(atob(row.image_base64),x=>x.charCodeAt(0));
+ const res=await fetch('/api/media?restore='+row.id,{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'image/jpeg'},body:bytes});
+ const data=await res.json();if(gen!==generation||!logged)throw Error('stale');
+ if(!res.ok||!data.ok){if(res.status===401)locked();throw Error(res.status===404?'media_disabled':data.error||'unavailable');}
+ if(data.path!=='/api/media?id='+row.id||data.bytes!==row.bytes)throw Error('backup_checksum');
+ await loadMedia();if(gen!==generation||!logged)throw Error('stale');
+ byId('backup-media-status').textContent='Η εικόνα ανακτήθηκε με τον αρχικό κωδικό της.';message.textContent='Ανάκτηση εικόνας ολοκληρώθηκε.';
+}));
