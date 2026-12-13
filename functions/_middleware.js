@@ -26,19 +26,22 @@ async function renderRequest(context){
  const pagesOn=env.AXI_PAGES_ENABLED==='1'&&!!page;
  const layoutOn=env.AXI_LAYOUT_ENABLED==='1'&&!!sections(page);
  const appearanceOn=env.AXI_APPEARANCE_ENABLED==='1'&&!!(route||page);
- if(request.method!=='GET'||url.origin!==ORIGIN||!env.DB||(!projectsOn&&!pagesOn&&!appearanceOn&&!layoutOn&&!navigationOn))return next();
+ if((request.method!=='GET'&&!(request.method==='HEAD'&&projectsOn&&route.page==='detail'&&!staticCards.explorer.includes(route.slug)))||url.origin!==ORIGIN||!env.DB||(!projectsOn&&!pagesOn&&!appearanceOn&&!layoutOn&&!navigationOn))return next();
  let projects=null,fields=null,layout=null,nav=null;
  if(navigationOn)try{nav=await publicNavigation(env.DB);}catch{}
  if(layoutOn)try{layout=await publicLayout(env.DB,page);}catch{}
  if(projectsOn)try{
-   const result=await env.DB.prepare('SELECT slug,lang,category,status,title,description,seo_title,seo_description,sort_order,revision FROM published_projects ORDER BY sort_order,slug,lang LIMIT 401').all();
+   const columns='slug,lang,category,status,title,description,seo_title,seo_description,sort_order,revision';
+   const query=route.page==='detail'?env.DB.prepare('SELECT '+columns+' FROM published_projects WHERE slug=? ORDER BY lang LIMIT 3').bind(route.slug):env.DB.prepare('SELECT '+columns+' FROM published_projects ORDER BY sort_order,slug,lang LIMIT 401');
+   const result=await query.all();
    projects=pairs(result.results);
  }catch{}
  if(pagesOn)try{fields=await publicPageRows(env.DB,page);}catch{}
  if(!projects&&!fields?.length&&!appearanceOn&&!layout&&!nav)return next();
  if(projects&&route.page==='detail'&&!staticCards.explorer.includes(route.slug)){
    const p=projects.find(x=>x.slug===route.slug);
-   if(p){let detail=new Response(genericDetail(p),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'}});if(appearanceOn)detail=applyAppearance(detail);if(nav)detail=rewriteNavigation(detail,nav,url.pathname);return dynamicResponse(detail);}
+   if(p){let detail=new Response(request.method==='HEAD'?null:genericDetail(p),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'}});if(request.method==='GET'){if(appearanceOn)detail=applyAppearance(detail);if(nav)detail=rewriteNavigation(detail,nav,url.pathname);}return dynamicResponse(detail);}
+   return new Response(request.method==='HEAD'?null:'<!doctype html><title>Not found</title><p>Project not found. <a href="/explorer">Projects</a></p>',{status:404,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
  }
  const headers=new Headers(request.headers);
  for(const name of ['If-None-Match','If-Modified-Since','Range','If-Range'])headers.delete(name);
