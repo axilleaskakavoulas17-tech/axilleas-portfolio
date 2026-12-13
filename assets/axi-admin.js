@@ -28,7 +28,7 @@ async function api(action,fields={}){
 }
 function locked(){
  generation++;logged=false;clearTimeout(timer);clearInterval(ticker);rows={published:[],drafts:[]};writing=false;publishing=false;dirty=false;revision=0;
- resetBackup();resetVersions();resetNavigation();resetBuilder();resetMedia();resetLayout();resetAppearance();resetPages();editor.reset();editor.hidden=true;byId('preview-box').hidden=true;
+ resetAnalytics();resetBackup();resetVersions();resetNavigation();resetBuilder();resetMedia();resetLayout();resetAppearance();resetPages();editor.reset();editor.hidden=true;byId('preview-box').hidden=true;
  for(const id of ['published','drafts','entries','preview-title','preview-description','preview-seo','preview-meta','editor-note','editor-title','release-note','session','mode'])byId(id).textContent='';
  byId('search').value='';byId('category-filter').value='';byId('secret').value='';
  byId('project-list').replaceChildren();byId('history-body').replaceChildren();
@@ -85,7 +85,7 @@ function updateControls(){
  byId('page-publish').disabled=!pageData?.publishing||busy||pageDirty||!pageSelected||!pageOverride(pageSelected,'draft');
 }
 function switchView(name){
- const titles={overview:'Επισκόπηση',projects:'Projects & SEO',pages:'Σελίδες & κείμενα',appearance:'Εμφάνιση',layout:'Διάταξη σελίδων',builder:'Page Builder',media:'Media Library',navigation:'Μενού & Footer',history:'Ιστορικό',backup:'Αντίγραφα'};
+ const titles={overview:'Επισκόπηση',projects:'Projects & SEO',pages:'Σελίδες & κείμενα',appearance:'Εμφάνιση',layout:'Διάταξη σελίδων',builder:'Page Builder',media:'Media Library',navigation:'Μενού & Footer',history:'Ιστορικό',backup:'Αντίγραφα',analytics:'Analytics'};
  if(!titles[name])return;
  byId('page-title').textContent=titles[name];
  document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!=='view-'+name);
@@ -165,7 +165,7 @@ byId('signin').addEventListener('click',()=>run(async()=>{
  if(logged)message.textContent='Η σύνδεση ολοκληρώθηκε.';
 }));
 byId('logout').addEventListener('click',()=>run(async()=>{try{await api('logout');message.textContent='Αποσυνδέθηκες.';}finally{locked();}}));
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{switchView(b.dataset.view);if(b.dataset.view==='history')run(async()=>{await history();await loadVersions();});if(b.dataset.view==='pages'&&!pageData)run(()=>loadPage());if(b.dataset.view==='appearance'&&!appearanceData)run(loadAppearance);if(b.dataset.view==='layout'&&!layoutData)run(()=>loadLayout());if(b.dataset.view==='builder'&&!builderData)run(()=>loadBuilder());if(b.dataset.view==='media'&&!mediaData)run(loadMedia);if(b.dataset.view==='navigation'&&!navigationData)run(loadNavigation);}));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{switchView(b.dataset.view);if(b.dataset.view==='analytics')run(loadAnalytics);if(b.dataset.view==='history')run(async()=>{await history();await loadVersions();});if(b.dataset.view==='pages'&&!pageData)run(()=>loadPage());if(b.dataset.view==='appearance'&&!appearanceData)run(loadAppearance);if(b.dataset.view==='layout'&&!layoutData)run(()=>loadLayout());if(b.dataset.view==='builder'&&!builderData)run(()=>loadBuilder());if(b.dataset.view==='media'&&!mediaData)run(loadMedia);if(b.dataset.view==='navigation'&&!navigationData)run(loadNavigation);}));
 byId('open-projects').addEventListener('click',()=>switchView('projects'));
 byId('search').addEventListener('input',renderList);byId('category-filter').addEventListener('change',renderList);
 byId('new-project').addEventListener('click',()=>loadEditor('','el',true));
@@ -757,3 +757,29 @@ byId('backup-import-save').addEventListener('click',()=>run(async()=>{
  resetNavigation();resetBuilder();resetLayout();resetAppearance();resetPages();editor.reset();editor.hidden=true;byId('preview-box').hidden=true;dirty=false;revision=0;
  await loadContent();byId('backup-import-status').textContent='Ανακτήθηκε ως draft r'+result.revision+'.';message.textContent='Η ανάκτηση ολοκληρώθηκε.';
 }));
+
+function resetAnalytics(){
+ for(const id of ['analytics-total','analytics-today','analytics-average'])byId(id).textContent='—';
+ for(const id of ['analytics-chart','analytics-daily','analytics-top','analytics-status'])byId(id).replaceChildren();
+}
+async function loadAnalytics(){
+ const days=Number(byId('analytics-days').value),data=await api('analytics-report',{days});
+ resetAnalytics();byId('analytics-status').textContent=data.enabled?'Συλλογή ενεργή · ημερομηνίες UTC':'Συλλογή απενεργοποιημένη · εμφανίζονται μόνο ήδη καταγεγραμμένες προβολές.';
+ const format=n=>Number(n).toLocaleString('el-GR',{maximumFractionDigits:1});
+ byId('analytics-total').textContent=format(data.total);byId('analytics-today').textContent=format(data.today);byId('analytics-average').textContent=format(data.total/days);
+ const max=Math.max(1,...data.series.map(x=>x.views)),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 640 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Ημερήσιες προβολές, μέγιστο '+max);
+ const add=(tag,attrs,txt)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(txt!==undefined)el.textContent=txt;svg.append(el);return el;};
+ for(let i=0;i<=4;i++){const y=12+i*40;add('line',{x1:42,y1:y,x2:632,y2:y,class:'analytics-gridline'});add('text',{x:3,y:y+4},format(max*(4-i)/4));}
+ const w=590/data.series.length;
+ for(const [i,row] of data.series.entries()){
+  const height=row.views/max*160,bar=add('rect',{x:42+i*w+1,y:172-height,width:Math.max(1,w-2),height,class:'analytics-bar'});
+  const title=document.createElementNS(ns,'title');title.textContent=row.day+': '+row.views;bar.append(title);
+  const tr=document.createElement('tr');for(const v of [row.day,format(row.views)]){const td=document.createElement('td');td.textContent=v;tr.append(td);}byId('analytics-daily').append(tr);
+ }
+ add('text',{x:42,y:192},data.series[0].day);add('text',{x:632,y:192,'text-anchor':'end'},data.series.at(-1).day);
+ byId('analytics-chart').append(svg);
+ const top=byId('analytics-top');if(!data.top.length)top.textContent='Δεν έχουν καταγραφεί προβολές.';
+ for(const row of data.top){const item=document.createElement('div');item.className='analytics-rank';const label=document.createElement('span');label.textContent=row.path;const value=document.createElement('strong');value.textContent=format(row.views);const bar=document.createElement('progress');bar.max=Math.max(1,data.top[0].views);bar.value=row.views;bar.setAttribute('aria-label',row.path+' '+row.views+' προβολές');item.append(label,value,bar);top.append(item);}
+}
+byId('analytics-refresh').addEventListener('click',()=>run(loadAnalytics));byId('analytics-days').addEventListener('change',()=>run(loadAnalytics));
