@@ -84,3 +84,16 @@ test('backup media restore preserves exact ID and bytes, rejects mismatches befo
  assert.deepEqual(new Uint8Array(sql.prepare('SELECT image FROM axi_media').get().image),image);
  assert.equal((await onRequest({request:new Request(origin+uploadPath(id)),env})).status,404);
 });
+
+test('disabling new uploads preserves authorized and already published media reads',async()=>{
+ const {sql,db}=setup(),token='D'.repeat(43),hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('base64url');
+ sql.prepare('INSERT INTO axi_owner_session VALUES(?,?,?)').run(hash,'credential',Math.floor(Date.now()/1000)+1800);
+ const row=await saveImage(db,session,t,image),path=uploadPath(row.id);
+ const env={DB:db,AXI_ADMIN_ENABLED:'1',AXI_CMS_WRITE_ENABLED:'1',AXI_MEDIA_UPLOAD_ENABLED:'0',AXI_BUILDER_ENABLED:'1'};
+ const get=(cookie='')=>onRequest({request:new Request(origin+path,{headers:{Cookie:cookie}}),env});
+ assert.equal((await get('__Host-axi_owner='+token)).status,200);assert.equal((await get()).status,404);
+ await saveBuilder(db,session,t,{slug:'photo',settings:page(path),expectedRevision:0});
+ await publishBuilder(db,session,t,{slug:'photo',draftRevision:1,publishedRevision:0},await uploadedCatalog(db));
+ assert.equal((await get()).status,200);
+ assert.equal((await onRequest({request:new Request(origin+'/api/media',{method:'POST',headers:{Origin:origin,'Content-Type':'image/jpeg',Cookie:'__Host-axi_owner='+token},body:image}),env})).status,404);
+});
