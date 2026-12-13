@@ -51,6 +51,8 @@ async function run(fn){
 function updateControls(){
  byId('backup-all').disabled=busy||!logged;
  byId('backup-inspect').disabled=busy||!logged;
+ byId('backup-import-check').disabled=busy||!logged||!selectedImport();
+ byId('backup-import-save').disabled=busy||!logged||!writing||!importPlan;
  byId('version-restore').disabled=busy||!writing||!versionSelection;
  byId('versions-next').disabled=busy||!versionCursor;
  byId('save-draft').disabled=!writing||busy;
@@ -679,7 +681,9 @@ byId('version-restore').addEventListener('click',()=>run(async()=>{
  await loadContent();await history();await loadVersions();message.textContent='Η έκδοση επανήλθε ως νέο draft.';
 }));
 
-function resetBackup(){byId('backup-progress').textContent='';byId('backup-file').value='';byId('backup-report').textContent='';byId('backup-report').hidden=true;}
+let importedTables=null,importPlan=null;
+function clearImport(){importedTables=null;importPlan=null;byId('backup-import').hidden=true;for(const id of ['backup-import-table','backup-import-row'])byId(id).replaceChildren();for(const id of ['backup-import-preview','backup-import-status'])byId(id).textContent='';}
+function resetBackup(){clearImport();byId('backup-progress').textContent='';byId('backup-file').value='';byId('backup-report').textContent='';byId('backup-report').hidden=true;}
 byId('backup-all').addEventListener('click',()=>run(async()=>{
  if(!logged)return;
  if(!window.confirm('Λήψη αντιγράφου που περιλαμβάνει ιδιωτικά drafts και εικόνες; Φύλαξε το αρχείο με ασφάλεια.'))return;
@@ -706,8 +710,50 @@ byId('backup-all').addEventListener('click',()=>run(async()=>{
  }catch(e){if(gen===generation)progress.textContent='Η εξαγωγή δεν ολοκληρώθηκε.';throw e;}
 }));
 byId('backup-inspect').addEventListener('click',()=>run(async()=>{
- if(!logged)return;const gen=generation,file=byId('backup-file').files[0],root=byId('backup-report');root.hidden=true;root.textContent='';
+ if(!logged)return;clearImport();const gen=generation,file=byId('backup-file').files[0],root=byId('backup-report');root.hidden=true;root.textContent='';
  if(!file)throw Error('backup_invalid');if(file.size>MAX_BACKUP*2+1024)throw Error('backup_limit');
- const report=await inspectBackup(await file.text());if(gen!==generation||!logged)throw Error('stale');
- root.textContent=['Έλεγχος SHA-256: OK','Ημερομηνία: '+report.createdAt,'Σύνολο εγγραφών: '+report.total,...Object.entries(report.counts).map(([k,v])=>k+': '+v),'Εικόνες: '+report.mediaBytes+' bytes','Δεν έγινε εισαγωγή ή αλλαγή στη βάση.'].join('\n');root.hidden=false;
+ const report=await inspectBackup(await file.text(),true);if(gen!==generation||!logged)throw Error('stale');
+ root.textContent=['Έλεγχος SHA-256: OK','Ημερομηνία: '+report.createdAt,'Σύνολο εγγραφών: '+report.total,...Object.entries(report.counts).map(([k,v])=>k+': '+v),'Εικόνες: '+report.mediaBytes+' bytes','Δεν έγινε εισαγωγή ή αλλαγή στη βάση.'].join('\n');root.hidden=false;showImport(report.tables);
+}));
+
+const importableTables=['published_projects','draft_projects','axi_page_content','axi_appearance','axi_layout','axi_builder','axi_navigation'];
+function selectedImport(){
+ const table=byId('backup-import-table').value,index=byId('backup-import-row').value;
+ const row=importableTables.includes(table)&&index!==''?importedTables?.[table]?.[Number(index)]:null;
+ return row?{table,row}:null;
+}
+function importLabel(row){return [row.slug,row.lang,row.page,row.field_key,row.stage,'r'+row.revision].filter(Boolean).join(' · ');}
+function updateImportPreview(){
+ importPlan=null;const selected=selectedImport();
+ byId('backup-import-preview').textContent=selected?JSON.stringify(selected.row,null,2):'';
+ byId('backup-import-status').textContent='';updateControls();
+}
+function updateImportRows(){
+ const table=byId('backup-import-table').value,root=byId('backup-import-row');root.replaceChildren();
+ for(const [i,row] of (importedTables?.[table]||[]).entries())root.append(new Option(importLabel(row),String(i)));
+ updateImportPreview();
+}
+function showImport(tables){
+ importedTables=tables;const root=byId('backup-import-table');root.replaceChildren();
+ for(const table of importableTables)if(tables[table].length)root.append(new Option(table+' ('+tables[table].length+')',table));
+ byId('backup-import').hidden=!root.options.length;updateImportRows();
+}
+byId('backup-file').addEventListener('change',()=>{clearImport();byId('backup-report').hidden=true;byId('backup-report').textContent='';updateControls();});
+byId('backup-import-table').addEventListener('change',updateImportRows);
+byId('backup-import-row').addEventListener('change',updateImportPreview);
+byId('backup-import-check').addEventListener('click',()=>run(async()=>{
+ const selected=selectedImport();if(!selected)return;importPlan=null;
+ const result=await api('backup-import-check',selected);
+ importPlan={...selected,expectedRevision:result.expectedRevision};
+ byId('backup-import-status').textContent=(result.expectedRevision?'Υπάρχον draft r'+result.expectedRevision+' — θα δημιουργηθεί νέα έκδοση.':'Δεν υπάρχει draft — θα δημιουργηθεί νέο.')+(result.writing?'':' Επεξεργασία απενεργοποιημένη.');
+ updateControls();
+}));
+byId('backup-import-save').addEventListener('click',()=>run(async()=>{
+ if(!writing||!importPlan)return;
+ if(dirty||pageDirty||appearanceDirty||layoutDirty||builderDirty||navigationDirty){message.textContent='Αποθήκευσε ή απόρριψε πρώτα τις ανοιχτές μη αποθηκευμένες αλλαγές.';return;}
+ if(!window.confirm('Ανάκτηση της επιλεγμένης εγγραφής ως draft; Η δημοσιευμένη έκδοση δεν αλλάζει.'))return;
+ const plan=importPlan;importPlan=null;
+ const result=await api('backup-import-draft',plan);
+ resetNavigation();resetBuilder();resetLayout();resetAppearance();resetPages();editor.reset();editor.hidden=true;byId('preview-box').hidden=true;dirty=false;revision=0;
+ await loadContent();byId('backup-import-status').textContent='Ανακτήθηκε ως draft r'+result.revision+'.';message.textContent='Η ανάκτηση ολοκληρώθηκε.';
 }));
