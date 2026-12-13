@@ -826,3 +826,7 @@ async function loadRelease(){
  byId('release-schema').textContent=data.missing.length?'Λείπουν πίνακες: '+data.missing.join(', '):'Όλοι οι αναμενόμενοι πίνακες υπάρχουν.';
 }
 byId('release-refresh').addEventListener('click',()=>run(loadRelease));
+
+// A suspended tab must not keep showing private data after the local session deadline.
+function recheckDeadline(){if(logged&&Date.now()>=deadline){locked();message.textContent='Η συνεδρία έληξε.';}}
+document.addEventListener('visibilitychange',recheckDeadline);window.addEventListener('pageshow',recheckDeadline);
