@@ -43,6 +43,7 @@ async function renderRequest(context){
    if(p){let detail=new Response(request.method==='HEAD'?null:genericDetail(p),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'}});if(request.method==='GET'){if(appearanceOn)detail=applyAppearance(detail);if(nav)detail=rewriteNavigation(detail,nav,url.pathname);}return dynamicResponse(detail);}
    return new Response(request.method==='HEAD'?null:'<!doctype html><title>Not found</title><p>Project not found. <a href="/explorer">Projects</a></p>',{status:404,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
  }
+ if(request.method==='HEAD')return next();
  const headers=new Headers(request.headers);
  for(const name of ['If-None-Match','If-Modified-Since','Range','If-Range'])headers.delete(name);
  const response=await next(new Request(request,{headers}));
