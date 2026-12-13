@@ -141,3 +141,11 @@ test('rich blocks are escaped, media restricted to catalog and responsive styles
  {...styled.blocks[0],radius:'999px'}
  ])assert.equal(builderSettings({...value,blocks:[b]},library),null);
 });
+
+test('published custom pages have share metadata with correct canonical route',()=>{
+ const html=builderHTML('share-test',{title:{en:'Title & more',el:'Τίτλος'},description:{en:'Description',el:'Περιγραφή'},blocks:[]});
+ assert.ok(html.includes('property="og:url" content="https://axilleas.pages.dev/p/share-test"'));
+ assert.ok(html.includes('name="twitter:title" content="Title &amp; more"'));
+ assert.ok(html.includes('name="twitter:card" content="summary_large_image"'));
+ assert.ok(html.includes('property="og:image" content="https://axilleas.pages.dev/assets/social-card.jpg"'));
+});
