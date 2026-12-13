@@ -1,3 +1,4 @@
+import {sitemapResponse} from '../lib/axi-sitemap.js';
 import {collectView} from '../lib/axi-analytics.js';
 import {publicNavigation,rewriteNavigation} from '../lib/axi-navigation.js';
 import {publicBuilder,builderHTML} from '../lib/axi-builder.js';
@@ -7,6 +8,7 @@ import {pageName,publicPageRows,rewritePage} from '../lib/axi-pages.js';
 function applyAppearance(response){return new HTMLRewriter().on('head',{element(e){e.append('<link rel="stylesheet" href="/api/appearance">',{html:true});}}).transform(response);}
 async function renderRequest(context){
  const {request,env,next}=context,url=new URL(request.url),route=pageRoute(url.pathname),page=pageName(url.pathname);
+ if(url.origin===ORIGIN&&url.pathname==='/sitemap.xml'&&['GET','HEAD'].includes(request.method))return sitemapResponse(request,env);
  const custom=/^\/p\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(url.pathname);
  if(custom&&url.origin===ORIGIN&&['GET','HEAD'].includes(request.method)){
    const h={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin'};
