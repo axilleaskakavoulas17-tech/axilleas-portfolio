@@ -43,9 +43,9 @@ function compatible(){
 }
 async function run(fn){
  if(busy)return;busy=true;message.textContent='';
- document.querySelectorAll('button').forEach(b=>b.disabled=true);byId('view-builder').inert=true;
+ document.querySelectorAll('button').forEach(b=>b.disabled=true);dashboard.inert=true;
  try{await fn();}catch(e){if(e.message!=='stale')message.textContent=messages[e.message]||'Η ενέργεια δεν ολοκληρώθηκε.';}
- finally{busy=false;byId('view-builder').inert=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);if(layoutData)renderLayout();if(builderData)renderBuilderBlocks();if(navigationData)renderNavigation();updateControls();}
+ finally{busy=false;dashboard.inert=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);if(layoutData)renderLayout();if(builderData)renderBuilderBlocks();if(navigationData)renderNavigation();updateControls();}
 }
 function updateControls(){
  byId('version-restore').disabled=busy||!writing||!versionSelection;
