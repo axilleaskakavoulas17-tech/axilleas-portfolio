@@ -16,8 +16,14 @@ export async function onRequest({request,env}){
    if(env.AXI_CMS_WRITE_ENABLED!=='1'||env.AXI_ENROLLMENT_SECRET)return fail(403,'cms_read_only');
    if(request.headers.get('Content-Type')!=='image/jpeg'||Number(request.headers.get('Content-Length')||0)>MAX_IMAGE)return fail(400,'invalid_image');
    if(!await rate(env.DB,request))return fail(429,'try_later');
+   const restore=url.searchParams.get('restore');
+   if(url.searchParams.size!==0&&(url.searchParams.size!==1||!mediaID(restore)))return fail(400,'invalid_image');
    const bytes=await readBounded(request);if(!validJPEG(bytes))return fail(400,'invalid_image');
-   const row=await saveImage(env.DB,session.token_hash,now(),bytes);
+   if(restore!==null){
+     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+     if(hash!==restore)return fail(400,'backup_checksum');
+   }
+   const row=await saveImage(env.DB,session.token_hash,now(),bytes,restore);
    return row?reply({ok:true,path:uploadPath(row.id),bytes:row.bytes}):fail(409,'media_limit');
   }
   if(!['GET','HEAD'].includes(request.method))return fail(405,'method_not_allowed');
