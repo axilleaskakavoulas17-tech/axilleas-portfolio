@@ -40,7 +40,7 @@ export async function packBackup(data){
  if(bytes.length>MAX_BACKUP)throw Error('backup_limit');
  return JSON.stringify({format:FORMAT,sha256:await sha256(bytes),payload});
 }
-export async function inspectBackup(text){
+export async function inspectBackup(text,includeTables=false){
  if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_BACKUP*2+1024)throw Error('backup_limit');
  let outer,data;try{outer=JSON.parse(text);}catch{throw Error('backup_invalid');}
  if(!exact(outer,['format','sha256','payload'])||outer.format!==FORMAT||typeof outer.payload!=='string'||typeof outer.sha256!=='string'||!/^[a-f0-9]{64}$/.test(outer.sha256))throw Error('backup_invalid');
@@ -64,5 +64,5 @@ export async function inspectBackup(text){
   }
  }
  if(counts.axi_media>80||mediaBytes>16777216)throw Error('backup_limit');
- return {createdAt:data.createdAt,counts,total,mediaBytes};
+ return {createdAt:data.createdAt,counts,total,mediaBytes,...(includeTables?{tables:data.tables}:{})};
 }
