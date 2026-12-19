@@ -80,6 +80,8 @@ def transform(source,view):
     source=source.replace('</head>', '<link rel="stylesheet" href="/assets/axi-studio.css"></head>',1)
     source=source.replace('</body>', '<script defer src="/assets/axi-studio.js"></script></body>',1)
     source=source.replace('<body ',f'<body data-studio-view="{view}" ',1)
+    # The existing service worker uses cache-first for the motion14 URL.
+    source=source.replace('assets/v6-professional.js?v=motion14"', 'assets/v6-professional.js?v=studio1"')
     if view=='404':
         # Cloudflare can return this HTML from an arbitrarily deep missing route.
         source=re.sub(r'((?:src|href)=")(?=assets/|[a-z0-9-]+\.(?:html|webmanifest|txt))',r'\1/',source)
