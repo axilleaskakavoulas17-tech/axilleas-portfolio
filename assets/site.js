@@ -57,7 +57,8 @@
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const base = document.body.dataset.base || './';
   const path = location.pathname;
-  const slug = path.match(/\/projects\/([^/]+)\.html$/)?.[1];
+  // Cloudflare Pages serves clean paths. Local static copies also use .html.
+  const slug = path.match(/\/projects\/([a-z0-9-]+)(?:\.html)?\/?$/i)?.[1];
   const lang = () => root.lang === 'el' ? 'el' : 'en';
   const L = (en, el) => lang() === 'el' ? el : en;
   function make(tag, cls, en, el) {

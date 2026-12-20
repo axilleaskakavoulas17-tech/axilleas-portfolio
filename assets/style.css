@@ -62,3 +62,31 @@ html[data-theme="light"] .axi-global-cursor-glow {
 main .buildpanel:has([data-en="Starter snippet"]),main section:has(>h2 [data-en="Interactive block diagram"]),[data-axi-playground]{display:none!important}
 main .pagehead>.eyebrow{display:none}
 main .sectionhead:has(>[data-en="Two completed projects and one current direction in development."]){gap:0}
+
+/* Public pages generated from the owner's editor and the project database. */
+main.wrap#main > .pagehead {
+  isolation: isolate;
+  position: relative;
+  padding-block: clamp(32px,5vw,68px);
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+main.wrap#main > .pagehead::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 55%;
+  z-index: -1;
+  background: radial-gradient(circle,var(--accent) 1px,transparent 1.3px) center / 20px 20px;
+  mask-image: radial-gradient(ellipse at 75% 50%,#0004,transparent 72%);
+}
+main.wrap#main > .pagehead h1 {
+  font-size: clamp(36px,5.75vw,80px);
+  letter-spacing: -.042em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+main.wrap#main > .pagehead .lead { max-width: 62ch; }
+main.wrap#main .axi-builder-block h2 { font-size: clamp(24px,3vw,40px); line-height: 1.15; letter-spacing: -.035em; }
+main.wrap#main .axi-builder-block :is(p,figcaption) { line-height: 1.75; color: var(--muted); }
+main.wrap#main .axi-builder-block figure { border-radius: 12px; overflow: hidden; }

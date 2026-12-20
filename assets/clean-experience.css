@@ -2,3 +2,107 @@
 .clean-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:26px 0 56px}.clean-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;transition:transform .25s,border-color .25s}.clean-card:hover{border-color:var(--accent);transform:translateY(-4px)}.clean-card[hidden]{display:none!important}.clean-card img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#152019}.clean-card img.ax-photo-unavailable{object-fit:contain}.clean-card>div{padding:18px;flex:1}.clean-card h2{font-size:clamp(19px,2.4vw,25px);line-height:1.2;margin:7px 0}.clean-card p{color:var(--muted);margin:8px 0}.clean-card small{display:block;color:var(--muted);font-size:11px}.clean-card .tags{margin-top:14px}.clean-filter{display:flex;align-items:end;gap:14px;flex-wrap:wrap;border:1px solid var(--line);padding:16px;border-radius:12px;background:var(--surface)}.clean-filter label{display:grid;gap:6px;flex:1;min-width:170px}.clean-filter input,.clean-filter select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}.clean-filter p{margin:0;color:var(--muted);align-self:center}.quiet-credit{padding-top:12px;font-size:12px;opacity:.8}.quiet-sources{margin-top:25px;border:1px solid var(--line);padding:12px;border-radius:8px}.quiet-sources summary{cursor:pointer;color:var(--muted)}.clean-video{width:100%;max-width:100%;aspect-ratio:16/9;background:#080e0b;border:1px solid var(--line);border-radius:12px;display:block}.tutorial-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:30px 0 60px}.tutorial-card{min-width:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}.tutorial-body{padding:22px}.tutorial-body h2{font-size:24px;margin:5px 0 12px}.tutorial-body li{margin:9px 0}.tutorial-body .actions{margin-top:20px}.tutorial-cover{width:100%;aspect-ratio:16/9;object-fit:cover;background:#101c15}.tutorial-card details{margin-top:16px}.tutorial-card summary{cursor:pointer}.desk-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:center;gap:26px;margin-top:26px}.desk-view{border:1px solid #284733;border-radius:20px;background:radial-gradient(ellipse at 50% 35%,#1b3929,#08120e 70%);overflow:hidden;position:relative;min-width:0}.desk-view canvas{width:100%;height:auto;aspect-ratio:16/11;display:block;cursor:grab;touch-action:none;outline-offset:-4px}.desk-view canvas:active{cursor:grabbing}.desk-tools{padding:10px 12px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;border-top:1px solid #284733;color:#c5d6c9}.desk-tools button{border:1px solid #42674e;background:#14291c;color:#e3f5e7;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}.desk-tools button:focus-visible,.desk-view canvas:focus-visible{outline:2px solid #b3f58b}.desk-side h3{font-size:clamp(23px,3vw,34px);line-height:1.15}.desk-side p{color:var(--muted)}.desk-parts{display:flex;flex-wrap:wrap;gap:8px}.desk-parts button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px;cursor:pointer}.desk-parts button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}.desk-info{min-height:84px;border-left:2px solid var(--accent);padding-left:14px}.desk-label{position:absolute;top:14px;left:15px;color:#a6d9a8;font:11px var(--mono);pointer-events:none}.desk-hint{font-size:12px;margin-left:auto}.clean-card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}@media(max-width:850px){.clean-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.desk-layout{grid-template-columns:1fr}}@media(max-width:550px){.clean-grid,.tutorial-list{grid-template-columns:1fr}.desk-hint{margin-left:0}.desk-tools button{font-size:12px}.tutorial-body{padding:16px}}@media(prefers-reduced-motion:reduce){.clean-card{transition:none}.clean-card:hover{transform:none}}
 
 .tutorial-reference{margin:18px 0;display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:12px}.tutorial-reference img{width:112px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.tutorial-reference figcaption{font-size:12px;color:var(--muted)}
+
+/* Motion shared by the public portfolio, including the project catalog. */
+.axi-global-glow .axi-global-cursor-glow.is-active { opacity: .42; }
+.header .iconbtn { min-width: 40px; min-height: 40px; }
+.header #theme { font-size: 19px; }
+.header .navlinks a:not([aria-current])::after { bottom: 0; height: 2px; }
+.header .navlinks a:focus-visible::after { transform: scaleX(1); }
+main .project .cardbottom {
+  position: relative;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 550;
+}
+main .project .cardbottom::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+main .project:is(:hover,:focus-visible) .cardbottom::before { transform: scaleX(1); }
+/* Draw the diagonal arrow even when the system font lacks the glyph. */
+main .project .cardbottom > span:last-child:not(:only-child) {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 3px;
+  font-size: 0;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+}
+main .project .cardbottom > span:last-child:not(:only-child)::after {
+  content: "";
+  display: block;
+  background: currentColor;
+  height: 1.5px;
+  transform-origin: top right;
+  width: 15px;
+  margin-left: auto;
+  float: right;
+  transform: rotate(-45deg);
+}
+main .project:focus-visible { border-color: var(--accent); }
+main .project .cardbody h3 { overflow-wrap: anywhere; }
+main .project .cardbody p.ax-project-label { margin-bottom: 4px; }
+
+@media (max-width: 700px) {
+  .header .tools .iconbtn { min-width: 44px; min-height: 44px; }
+  .header .navlinks.open { top: 100%; }
+  .header .navlinks.open a:not([aria-current])::after { display: none; }
+  .header .navlinks a[aria-current="page"] { color: var(--accent); }
+  .header .menubtn { font-size: 0; position: relative; }
+  .header .menubtn::before, .header .menubtn::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 4px);
+    width: 19px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .header .menubtn::after { top: calc(50% + 2px); }
+  .header .menubtn[aria-expanded="true"]::before { transform: translateY(3px) rotate(45deg); }
+  .header .menubtn[aria-expanded="true"]::after { transform: translateY(-3px) rotate(-45deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .header .iconbtn, .header .navlinks a { transition: color .18s, border-color .2s, background-color .2s; }
+  .header .menubtn::before, .header .menubtn::after { transition: transform .24s var(--v6-ease); }
+  /* Reuse the current observers. Never hide a card while waiting for a callback. */
+  main .reveal.ready, main .sectionhead.motion-pending {
+    opacity: 1;
+    transform: none;
+    transition: transform .3s var(--v6-ease), border-color .2s, box-shadow .25s;
+    transition-delay: 0s;
+  }
+  main .reveal.ready.visible, main .sectionhead.axi-cinematic-in {
+    animation: axi-arrive .54s var(--v6-ease) var(--stagger,0ms) backwards;
+  }
+  main .reveal.ready:focus-within { animation: none; }
+  /* Keep the same animation name as the transient entrance class is removed. */
+  body.motion-on main .pagehead > :is(h1,.lead),
+  body.motion-on main .detailhero > div {
+    animation: axi-arrive .55s var(--v6-ease) backwards;
+  }
+  body.motion-on main .pagehead > .lead { animation-delay: .08s; }
+  .project .cardbottom::before { transition: transform .48s var(--v6-ease); }
+  .project .cardbottom > span:last-child { transition: transform .35s var(--v6-ease); }
+  .project:is(:focus-visible,:hover) .cardbottom > span:last-child { transform: translate(2px,-2px); }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .header .navlinks.open { animation: axi-menu-in .26s var(--v6-ease); }
+  main .reveal.ready.visible { animation-delay: 0s; }
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  main .project:hover, main .project:hover .art img, main .path:hover,
+  main .btn:hover, main .btn:active, main .axi-cap-card:hover,
+  main .clean-card:hover, main .btn:focus-visible .axi-cta-arrow { transform: none !important; }
+}
+@keyframes axi-arrive { from { opacity: .52; translate: 0 16px; } }
+@keyframes axi-menu-in { from { opacity: .5; translate: 0 -8px; } }

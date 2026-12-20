@@ -68,6 +68,8 @@ from tools.page_fields import stage_fields
 print('Editable public fields:', stage_fields(OUT))
 from tools.layout_sections import stage_layout
 print('Layout sections:', stage_layout(OUT))
+from tools.studio_public import stage_studio
+print('Public design:', stage_studio(OUT))
 from tools.media_catalog import stage_media
 print('Public media files:', stage_media(OUT))
 print('Public build ready in dist. Internal source and the ZIP are excluded.')
