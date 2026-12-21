@@ -57,7 +57,7 @@ class StudioTests(unittest.TestCase):
 
     def test_catalog_keeps_real_media_and_replaces_reference_captions(self):
         source = transform((ROOT/'software.html').read_text(encoding='utf-8'), 'software')
-        for asset in ('maintenance-demo.webp', 'site-tour-poster.webp', 'studio/nemesis.svg'):
+        for asset in ('maintenance-demo.webp', 'axi-reel.webp', 'studio/nemesis.svg'):
             self.assertIn(asset, source)
         self.assertNotRegex(source, r'data-studio-cover="[^"]+"[^>]*><span class="ax-image-note"')
         self.assertEqual(source.count('id="projectSearch"'), 1)
@@ -68,3 +68,30 @@ class StudioTests(unittest.TestCase):
         source = transform((ROOT/'404.html').read_text(encoding='utf-8'), '404')
         self.assertIn('href="/index.html"', source)
         self.assertNotRegex(source, r'(?:src|href)="assets/')
+
+    def test_tour_media_and_direct_navigation(self):
+        def render(name):
+            return transform((ROOT/(name+'.html')).read_text(encoding='utf-8'), name)
+
+        home, gallery, catalog = map(render, ('index','gallery','software'))
+        self.assertIn('href="gallery.html#recording"', home)
+        self.assertNotIn('axi-reel.mp4', home)
+        self.assertIn('preload="none" src="assets/axi-reel.mp4"', gallery)
+        self.assertNotIn('December 8 deployed build', gallery)
+        self.assertIn('data-src="assets/axi-reel.mp4"', catalog)
+        for name in ('axi-reel.mp4', 'axi-reel.webp'):
+            path = ROOT/'assets'/name
+            self.assertTrue(path.is_file())
+            with path.open('rb') as f:
+                self.assertIn(b'ftyp' if name.endswith('.mp4') else b'WEBP', f.read(24))
+
+    def test_public_enhancements_are_scoped_and_loaded_once(self):
+        for name in (*PAGES, '404'):
+            page = transform((ROOT/(name+'.html')).read_text(encoding='utf-8'), name)
+            with self.subTest(page=name):
+                self.assertEqual(page.count('src="/assets/showcase.js"'), 1)
+                self.assertEqual(page.count('href="/assets/showcase.css"'), 1)
+                self.assertEqual(page.count('id="cmdSearch"'), 1)
+                self.assertEqual(page.count('id="palette"'), 1)
+                self.assertLess(page.index('src="/assets/axi-studio.js"'),
+                                page.index('src="/assets/showcase.js"'))

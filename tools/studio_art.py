@@ -101,11 +101,11 @@ def pictogram(slug):
     raise ValueError(f'No project drawing for {slug}')
 
 PALETTES = {
-    'aqua': ('#81f2dc','#154153'),
-    'iris': ('#b9b1ff','#293363'),
+    'aqua': ('#73edac','#174439'),
+    'iris': ('#d7ecad','#3b5034'),
     'lime': ('#c7fa74','#264933'),
-    'amber': ('#ffd191','#543126'),
-    'sky': ('#93d3ff','#1a385e')
+    'amber': ('#e4e996','#4a5023'),
+    'sky': ('#98f6c0','#13513e')
 }
 PROJECTS = {
     'nemesis':'lime', 'jarvis':'sky', 'axis-ai-brain':'iris', 'ai-agency':'amber',
@@ -120,9 +120,9 @@ def cover(slug):
                   group(path('M300 27v7' if i%3 else 'M300 23v11',width=1),f'rotate({10*i} 300 170)') for i in range(36))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340" color="{ink}" stroke-linejoin="round" stroke-linecap="round">
 <defs>
- <radialGradient id="lit" r=".72"><stop stop-color="{base}"/><stop offset="1" stop-color="#081011"/></radialGradient>
+ <radialGradient id="lit" r=".72"><stop stop-color="{base}"/><stop offset="1" stop-color="#07120e"/></radialGradient>
  <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="{ink}" stop-opacity=".38"/><stop offset=".55" stop-color="{base}"/><stop offset="1" stop-color="#07171d"/></linearGradient>
- <linearGradient id="edge" x2=".7" y2="1"><stop stop-color="#fbfffa"/><stop offset="1" stop-color="{ink}" stop-opacity=".25"/></linearGradient>
+ <linearGradient id="edge" x2=".7" y2="1"><stop stop-color="#faffee"/><stop offset="1" stop-color="{ink}" stop-opacity=".25"/></linearGradient>
  <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="{ink}" opacity=".21"/></pattern>
 </defs>
 <rect width="600" height="340" fill="url(#lit)"/><rect width="600" height="340" fill="url(#grid)"/>

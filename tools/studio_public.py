@@ -3,6 +3,7 @@ from html import escape
 from pathlib import Path
 import re
 from .studio_art import PROJECTS, cover
+from .showcase import stage_showcase
 
 # Each drawing is made of rounded paths in a shared 96-unit coordinate system.
 ICONS = {
@@ -124,7 +125,7 @@ def transform(source,view):
                          f'<a class="btn secondary" href="../gallery.html#recording">{tour} ↗</a>',
                          first,count=1,flags=re.S)
         source=first+sep+cards(last)
-    return source
+    return stage_showcase(source, view)
 
 def stage_studio(root):
     root=Path(root)
