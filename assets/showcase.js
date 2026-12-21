@@ -150,11 +150,48 @@
     const player=make('div','reel-player');
     video.before(player);
     player.append(video,controls);
-    chapters.forEach(([t,en,el])=>{
-      const b=button('reel-chapter',[en,el],()=>{
-        video.currentTime=t;
-        video.play().catch(()=>{});
+    // Some hosts return the whole MP4 without byte ranges. Make the short
+    // silent reel seekable on demand, even on the first chapter selection.
+    const source=video.src;
+    let localURL, loading, target=null;
+    video.muted=true;
+    function playChapter() {
+      if (target===null) return;
+      if (video.readyState>=1) {
+        video.currentTime=target;
+        target=null;
+      }
+      video.play().catch(()=>{ /* Native controls remain available. */ });
+    }
+    video.addEventListener('loadedmetadata',()=>{
+      if (!loading && target!==null) playChapter();
+    });
+    function jump(t) {
+      target=t;
+      if (loading) return;
+      const ranges=video.seekable;
+      if (localURL || t===0 || (ranges.length && ranges.start(0)<=t && ranges.end(0)>=t)) {
+        playChapter();
+        return;
+      }
+      controls.setAttribute('aria-busy','true');
+      loading=fetch(source,{mode:'same-origin'}).then(response=>{
+        if (!response.ok) throw new Error('Tour unavailable');
+        return response.blob();
+      }).then(blob=>{
+        localURL=URL.createObjectURL(blob);
+        video.src=localURL;
+      }).catch(()=>{ /* Fall back to the original video URL. */ }).finally(()=>{
+        loading=null;
+        controls.removeAttribute('aria-busy');
+        playChapter();
       });
+    }
+    window.addEventListener('pagehide',e=>{
+      if (!e.persisted && localURL) URL.revokeObjectURL(localURL);
+    });
+    chapters.forEach(([t,en,el])=>{
+      const b=button('reel-chapter',[en,el],()=>jump(t));
       b.prepend(make('small',null,timecode(t)));
       controls.append(b);
     });
