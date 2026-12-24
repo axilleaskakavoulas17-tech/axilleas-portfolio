@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from tools.seo_origin import stage_seo, OLD, ORIGIN
+from tools.seo_origin import stage_seo, OLD, ORIGIN, complete_social
 
 class SeoOriginTests(unittest.TestCase):
     def test_build_rewrites_metadata_not_body(self):
@@ -20,3 +20,14 @@ class SeoOriginTests(unittest.TestCase):
             self.assertIn(f'{ORIGIN}/sitemap.xml', (root/'robots.txt').read_text())
             self.assertEqual((root/'sitemap.xml').read_text(), f'<loc>{ORIGIN}/</loc>')
             self.assertEqual(stage_seo(root), 0)
+
+    def test_complete_social_preserves_existing_values_and_is_idempotent(self):
+        head = f'<head><title>AXI &amp; Maker</title><link rel="canonical" href="{ORIGIN}/about"><meta name="description" content="A &quot;quote&quot;"><meta property="og:image" content="{ORIGIN}/assets/custom.jpg"><meta name="twitter:title" content="Existing"></head>'
+        result = complete_social(head)
+        self.assertIn('property="og:title" content="AXI &amp; Maker"', result)
+        self.assertIn('name="twitter:description" content="A &quot;quote&quot;"', result)
+        self.assertIn(f'name="twitter:image" content="{ORIGIN}/assets/custom.jpg"', result)
+        self.assertEqual(result.count('name="twitter:title"'), 1)
+        self.assertEqual(complete_social(result), result)
+        blocked = head.replace('</head>', '<meta name="robots" content="noindex,nofollow"></head>')
+        self.assertEqual(complete_social(blocked), blocked)

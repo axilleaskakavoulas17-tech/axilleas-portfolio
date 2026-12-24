@@ -75,3 +75,10 @@ test('approved project retains static fallback and legacy dynamic data cannot cr
  const r=await onRequest({request:new Request(origin+'/projects/pi-server'),env:{DB,AXI_DYNAMIC_ENABLED:'1'},next:async()=>new Response('static approved detail')});
  assert.equal(await r.text(),'static approved detail');
 });
+test('generated detail includes complete escaped social metadata',()=>{
+ const p=pairs(pair({seo_title:'Title & "quote"',seo_description:'A <description>'}))[0],html=genericDetail(p);
+ assert.ok(html.includes('property="og:url" content="'+origin+'/projects/new-project"'));
+ assert.ok(html.includes('name="twitter:title" content="Title &amp; &quot;quote&quot;"'));
+ assert.ok(html.includes('name="twitter:description" content="A &lt;description&gt;"'));
+ assert.ok(html.includes('property="og:image" content="'+origin+'/assets/social-card.jpg"'));
+});
