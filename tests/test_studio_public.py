@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from tools.layout_sections import stage_layout
 from tools.page_fields import PAGES, stage_fields
 from tools.studio_art import PROJECTS, cover
+from tools.showcase_editorial import transform as showcase_transform
 from tools.studio_public import ICONS, drawing, stage_studio, transform
 
 
@@ -38,6 +39,11 @@ class StudioTests(unittest.TestCase):
             untouched = ['admin.html', 'card.html', 'google-verification.html']
             for name in untouched:
                 (root/name).write_text('unchanged', encoding='utf-8')
+            # The real build curates public sections before layout markers.
+            # Exercise that same order for pages whose layout catalog is revised.
+            for name in ('index','about','gallery'):
+                page=root/(name+'.html')
+                page.write_text(showcase_transform(page.read_text(encoding='utf-8'),name),encoding='utf-8')
             stage_fields(root)
             stage_layout(root)
             markers = re.compile(r'data-axi-field="[^"]+"|<!--AXI-LAYOUT:.*?-->')

@@ -164,3 +164,48 @@ main :where(.project,.clean-card,.path,.axi-cap-card):hover{transform:translateY
 .axi-case-status{display:inline-flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.08em;font-size:.73rem;font-weight:650;color:var(--accent)}
 .axi-case-status::before{content:"";width:6px;height:6px;background:var(--accent);border-radius:50%}
 @media(max-width:760px){[data-studio-view="websites"] .axi-case{grid-template-columns:minmax(0,1fr)}.axi-case-visual{border-right:0;border-bottom:1px solid var(--line)}.axi-case-copy{padding:24px}}
+
+/* V2.2 homepage: a complete circular portrait; the image and eye canvas share
+   exactly the same contain geometry. No visual clipping at the top. */
+.axi-home .axi-avatar-stage,
+html[data-theme="light"] .axi-home .axi-avatar-stage{
+  aspect-ratio:1;overflow:hidden;border-radius:50%;clip-path:none;border:0;
+  background:#0b130e;box-shadow:none;
+  mask-image:radial-gradient(circle closest-side at 50% 50%,#000 83%,transparent 100%)
+}
+.axi-home .axi-avatar-stage .axi-avatar-idle{inset:0}
+.axi-home .axi-avatar-stage .axi-avatar-rig{inset:0}
+.axi-home .axi-avatar-stage :is(.axi-avatar-image,.axi-avatar-texture){object-fit:cover;object-position:center top}
+.axi-home .hero.axi-home-cinema{padding-block:clamp(38px,6.6vw,86px) clamp(36px,5vw,70px)}
+.axi-home .axi-home-copy .name{letter-spacing:-.05em}
+.axi-collaboration{
+  display:grid;grid-template-columns:minmax(0,1.5fr) auto;align-items:center;
+  gap:clamp(24px,6vw,84px);padding:clamp(26px,4.7vw,64px);
+  border:1px solid var(--line);border-radius:8px;background:var(--surface);
+}
+.axi-collaboration h2{font-size:clamp(1.9rem,4vw,3.8rem);line-height:1.08;letter-spacing:-.045em;margin:0 0 15px;font-weight:625}
+.axi-collaboration p{max-width:60ch;color:var(--muted);font-size:clamp(1rem,1.45vw,1.17rem);line-height:1.6;margin:0}
+.axi-collaboration .btn{min-height:50px;justify-content:center;white-space:normal}
+.v6-statement .v6-statement-grid{grid-template-columns:minmax(0,1fr)}
+.v6-statement .v6-statement-grid>div{max-width:900px}
+[data-studio-view="index"] .axi-featured .sectionhead{align-items:baseline}
+:where(.btn,.axi-preview-toggle,a):focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media (prefers-reduced-motion:no-preference){
+ .axi-collaboration .btn,.axi-case-copy .btn{transition:transform .18s ease,background-color .18s ease,color .18s ease}
+ .axi-collaboration .btn:hover,.axi-case-copy .btn:hover{transform:translateY(-2px)}
+}
+@media(max-width:680px){.axi-collaboration{grid-template-columns:minmax(0,1fr);padding:24px}.axi-collaboration .btn{justify-self:start}}
+/* The client preview is a real simultaneous capture of desktop and phone
+   views. It remains still until an intentional hover/tap/keyboard action. */
+[data-studio-view="websites"] .axi-case-motion{grid-template-columns:minmax(0,1fr)}
+.axi-case-motion .axi-device-preview{padding:clamp(12px,2.4vw,30px);position:relative;display:block;background:var(--surface2);border-right:0;border-bottom:1px solid var(--line)}
+.axi-device-preview video{display:block;width:100%;height:auto;aspect-ratio:1280/680;border-radius:6px;max-width:100%;background:#202b36;cursor:pointer}
+.axi-preview-toggle{position:static;display:inline-flex;align-items:center;margin-top:12px;padding:8px 13px;min-height:44px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;cursor:pointer;font:inherit;font-weight:600}
+.axi-preview-toggle[hidden]{display:none}
+.axi-preview-toggle::before{content:'';display:inline-block;width:0;height:0;margin-right:8px;border-left:8px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.axi-preview-toggle[aria-pressed="true"]::before{width:8px;height:10px;border:0;border-left:3px solid currentColor;border-right:3px solid currentColor;box-sizing:border-box}
+.axi-case-motion .axi-case-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:clamp(20px,3.8vw,42px);gap:10px 24px}
+.axi-case-motion .axi-case-copy .axi-case-status,.axi-case-motion .axi-case-copy h2,.axi-case-motion .axi-case-copy p{grid-column:1;margin:0}
+.axi-case-motion .axi-case-copy .btn{grid-column:2;grid-row:1 / span 3;white-space:nowrap;justify-self:end}
+.axi-case-motion .axi-case-copy p{max-width:68ch}
+@media(max-width:760px){.axi-case-motion .axi-case-copy{grid-template-columns:minmax(0,1fr);gap:12px}.axi-case-motion .axi-case-copy .btn{grid-column:1;grid-row:auto;justify-self:start;white-space:normal}.axi-preview-toggle{font-size:.84rem;padding:6px 10px}}

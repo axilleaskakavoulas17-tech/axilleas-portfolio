@@ -16,7 +16,8 @@ CLIENT_CASES = [{
     'title_el': 'Κατερίνα Αργυροπούλου',
     'description_en': 'Professional portfolio for a mechanical engineer focused on technical operations and renewable energy. Bilingual presentation of expertise, career experience and CV.',
     'description_el': 'Επαγγελματικό portfolio μηχανολόγου μηχανικού με αντικείμενο την τεχνική λειτουργία εγκαταστάσεων και τις ανανεώσιμες πηγές ενέργειας. Δίγλωσση παρουσίαση εξειδίκευσης, εμπειρίας και βιογραφικού.',
-    'screenshot': {'path':'assets/client-proof/katerina-hero.jpg','verified_actual':True,'permission':True,'width':1440,'height':649}
+    'screenshot': {'path':'assets/client-proof/katerina-hero.jpg','verified_actual':True,'permission':True,'width':1440,'height':649},
+    'preview': {'video':'assets/client-proof/katerina-devices-preview.mp4','poster':'assets/client-proof/katerina-devices-poster.webp','verified_actual':True,'permission':True,'silent':True,'seconds':11.916667,'width':1280,'height':680}
 }]
 # Set this only after the independent Hub has a reviewed, verified HTTPS URL.
 VERIFIED_HUB_URL = None
@@ -116,11 +117,15 @@ def body_websites():
         if screenshot:
             path=screenshot['path'];width=screenshot['width'];height=screenshot['height']
             if screenshot.get('verified_actual') is not True or screenshot.get('permission') is not True or not re.fullmatch(r'assets/client-proof/[a-zA-Z0-9_-]+\.(?:png|webp|jpg)',path) or not all(type(n) is int and n>0 for n in (width,height)):raise ValueError('Unverified image')
-            figure='<figure class="axi-case-visual"><img src="'+html.escape(path,quote=True)+'" width="'+str(width)+'" height="'+str(height)+'" decoding="async" alt="Actual homepage of Katerina Argyropoulou’s professional website"><figcaption>'+bi('Actual homepage screenshot (cropped).','Πραγματικό screenshot της αρχικής (περικοπή).')+'</figcaption></figure>'
-        cards.append('<article class="buildpanel axi-case">'+figure+'<div class="axi-case-copy">'+status+bi(w['title_en'],w['title_el'],'h2')+bi(w['description_en'],w['description_el'],'p')+detail+optional_proof(w,i)+'</div></article>')
+            figure='<figure class="axi-case-visual"><img src="'+html.escape(path,quote=True)+'" width="'+str(width)+'" height="'+str(height)+'" decoding="async" alt="Katerina Argyropoulou’s professional website"></figure>'
+        preview=w.get('preview')
+        if preview:
+            video=preview['video'];poster=preview['poster'];width=preview['width'];height=preview['height'];seconds=preview['seconds']
+            if not (preview.get('verified_actual') is True and preview.get('permission') is True and preview.get('silent') is True and type(seconds) in (int,float) and 1<=seconds<=30 and all(type(n) is int and n>0 for n in (width,height)) and re.fullmatch(r'assets/client-proof/[a-zA-Z0-9_-]+\.(?:mp4|webm)',video) and re.fullmatch(r'assets/client-proof/[a-zA-Z0-9_-]+\.(?:webp|jpg|png)',poster)):raise ValueError('Unverified device preview')
+            figure='<figure class="axi-case-visual axi-device-preview" data-axi-device-preview><video data-axi-preview-video muted playsinline preload="none" width="'+str(width)+'" height="'+str(height)+'" poster="'+html.escape(poster,quote=True)+'" src="'+html.escape(video,quote=True)+'" aria-label="Desktop and mobile website preview"></video><button class="axi-preview-toggle" type="button" data-axi-preview-toggle hidden aria-pressed="false" aria-label="Play preview">'+bi('Play preview','Αναπαραγωγή προεπισκόπησης')+'</button></figure>'
+        cards.append('<article class="buildpanel axi-case'+(' axi-case-motion' if preview else '')+'">'+figure+'<div class="axi-case-copy">'+status+bi(w['title_en'],w['title_el'],'h2')+bi(w['description_en'],w['description_el'],'p')+detail+optional_proof(w,i)+'</div></article>')
     content=''.join(cards) or '<article class="axi-web-empty"><div class="axi-work-index"><span aria-hidden="true">—</span>'+bi('Client work','Έργα πελατών','p')+'</div><div>'+bi('No case studies published yet.','Δεν έχουν δημοσιευτεί ακόμη έργα.','h2')+bi('This portfolio features only completed client work, or an already built website with an agreed release date and permission to showcase it.','Το portfolio παρουσιάζει μόνο ολοκληρωμένα έργα πελατών ή έτοιμες ιστοσελίδες με συμφωνημένη ημερομηνία κυκλοφορίας και άδεια προβολής.','p')+link('contact.html?start=web#start-project','Discuss a website ↗','Συζήτησε μια ιστοσελίδα ↗','btn primary')+'</div></article>'
-    notes='<section class="axi-web-notes"><div>'+bi('The work, not the pitch.','Τα έργα, όχι η υπόσχεση.','h2')+bi('What you will find in each published case.','Τι θα βρεις σε κάθε δημοσιευμένη παρουσίαση.','p')+'</div><div><article>'+bi('01  /  Website','01  /  Ιστοσελίδα','h3')+bi('A short brief and a real view of the interface.','Σύντομη περιγραφή και πραγματική εικόνα του UI.','p')+'</article><article>'+bi('02  /  Demo','02  /  Demo','h3')+bi('A genuine recording, up to 30 seconds, where available.','Πραγματική καταγραφή έως 30 δευτερόλεπτα, όπου διατίθεται.','p')+'</article><article>'+bi('03  /  Redesign','03  /  Ανασχεδιασμός','h3')+bi('Before and after, when the original and new design can be shown with permission.','Πριν και μετά, όταν υπάρχει άδεια προβολής του αρχικού και νέου σχεδιασμού.','p')+'</article></div></section>'
-    return '<div class="wrap">'+heading('Websites','Ιστοσελίδες','Selected website work for others.','Επιλεγμένες δουλειές ιστοσελίδων για άλλους.')+'<section class="section axi-editorial-cases">'+content+'</section>'+notes+'</div>'
+    return '<div class="wrap">'+heading('Websites','Ιστοσελίδες','Selected website work for others.','Επιλεγμένες δουλειές ιστοσελίδων για άλλους.')+'<section class="section axi-editorial-cases">'+content+'</section></div>'
 
 def body_hub():
     return '<div class="wrap">'+heading('AXI Web Hub','AXI Web Hub','A separate home for my own free websites and online tools.','Ξεχωριστός κατάλογος για τις δικές μου δωρεάν ιστοσελίδες και online εργαλεία.')+'<section class="section"><article class="buildpanel axi-empty">'+bi('Coming soon','Σύντομα','p','eyebrow')+bi('The independent directory is not published yet.','Ο ανεξάρτητος κατάλογος δεν έχει δημοσιευτεί ακόμη.','h2')+bi('The verified address will be added when it is available.','Η επιβεβαιωμένη διεύθυνση θα προστεθεί όταν είναι διαθέσιμη.','p')+link('index.html','Back to portfolio','Επιστροφή στο portfolio')+'</article></section></div>'
@@ -150,21 +155,23 @@ def contact(source):
 
 def transform(source,view):
     if view=='index':
-        source=re.sub(r'<div class="axi-disciplines">.*?</div>',lambda _:'<div class="axi-disciplines">'+link('websites.html','Client websites','Ιστοσελίδες πελατών','textlink')+link('apps.html','Completed apps','Ολοκληρωμένες εφαρμογές','textlink')+link('hardware.html','Hardware builds','Κατασκευές hardware','textlink')+'</div>',source,count=1,flags=re.S)
-        source=replace_section(source,'what-i-can-build','<div class="wrap"><div class="sectionhead">'+bi('Let’s build something useful.','Ας δημιουργήσουμε κάτι χρήσιμο.','h2')+bi('Practical websites with a clear brief, thoughtful design and responsive implementation.','Πρακτικές ιστοσελίδες με σαφή στόχο, προσεγμένο σχεδιασμό και προσαρμογή σε κάθε οθόνη.','p')+'</div><div class="axi-cap-grid"><article class="axi-cap-card">'+bi('Websites','Ιστοσελίδες','h3')+bi('Selected website work for others.','Επιλεγμένα έργα ιστοσελίδων για πελάτες.','p')+link('websites.html','View Websites ↗','Δες ιστοσελίδες ↗')+'</article><article class="axi-cap-card">'+bi('Applications','Εφαρμογές','h3')+bi('Completed software work.','Ολοκληρωμένα έργα λογισμικού.','p')+link('apps.html','View apps ↗','Δες εφαρμογές ↗')+'</article><article class="axi-cap-card">'+bi('Collaborate','Συνεργασία','h3')+bi('Discuss your project and its requirements.','Συζήτησε το έργο σου και τις απαιτήσεις του.','p')+link('contact.html#start-project','Contact me ↗','Επικοινώνησε μαζί μου ↗','btn primary')+'</article></div></div>')
-        source=replace_section(source,'02 / EXPLORE','<div class="wrap"><div class="sectionhead"><p class="eyebrow">02 / EXPLORE</p>'+bi('Discover the work.','Ανακάλυψε τα έργα.','h2')+'</div><div class="pathgrid"><a class="path reveal" href="websites.html"><div>'+bi('Websites for others','Ιστοσελίδες για άλλους','h3')+bi('Verified client work.','Επιβεβαιωμένα έργα πελατών.','p')+'</div></a><a class="path reveal" href="apps.html"><div>'+bi('Completed apps','Ολοκληρωμένες εφαρμογές','h3')+bi('Software that has actually been built.','Λογισμικό που έχει πραγματικά δημιουργηθεί.','p')+'</div></a><a class="path reveal" href="hardware.html"><div>'+bi('Hardware builds','Κατασκευές hardware','h3')+bi('Completed personal builds.','Ολοκληρωμένες προσωπικές κατασκευές.','p')+'</div></a></div></div>')
+        source=re.sub(r'<div class="axi-disciplines">.*?</div>','',source,count=1,flags=re.S)
+        source=replace_section(source,'what-i-can-build','<div class="wrap"><div class="axi-collaboration"><div>'+bi('Let’s collaborate.','Ας συνεργαστούμε.','h2')+bi('Have a website in mind? Tell me what you need, and we can discuss the design and functionality.','Έχεις μια ιστοσελίδα στο μυαλό σου; Πες μου τι χρειάζεσαι, για να συζητήσουμε τον σχεδιασμό και τις λειτουργίες.','p')+'</div>'+link('contact.html?start=web#start-project','Discuss a website ↗','Συζήτησε μια ιστοσελίδα ↗','btn primary')+'</div></div>')
+        source=SECTION.sub(lambda m:'' if '02 / EXPLORE' in m[0] else m[0],source)
+        source=SECTION.sub(lambda m:m[0].replace('<section class="section">','<section class="section axi-library">',1) if 'LAB / LIBRARY' in m[0] else m[0],source)
+        source=bilingual(source,'Go deeper','Resources','Εργαλεία και λήψεις')
     elif view=='hardware':
-        source=bilingual(source,'Raspberry Pi and ESP32 experiments, embedded systems and future device concepts.','Completed personal hardware builds only.','Μόνο ολοκληρωμένες προσωπικές κατασκευές hardware.')
+        source=bilingual(source,'Raspberry Pi and ESP32 experiments, embedded systems and future device concepts.','Personal hardware builds.','Προσωπικές κατασκευές hardware.')
         source=source.replace('8 / 8 projects','1 / 1 project')
         source=source.replace('PROJECT INDEX / HARDWARE','PERSONAL BUILDS').replace('HARDWARE / 08','HARDWARE / 01')
-        source=bilingual(source,'A completed personal Raspberry Pi server; the guide proposes a reproducible local setup.','A completed personal Raspberry Pi server. The guide describes a reproducible local setup; the cover is an illustration, not a build photo.','Ολοκληρωμένος προσωπικός Raspberry Pi server. Ο οδηγός περιγράφει αναπαραγώγιμο setup· η εικόνα είναι εικονογράφηση, όχι φωτογραφία της κατασκευής.')
+        source=bilingual(source,'A completed personal Raspberry Pi server; the guide proposes a reproducible local setup.','A personal Raspberry Pi server for local services and network learning.','Προσωπικός Raspberry Pi server για τοπικές υπηρεσίες και εκμάθηση δικτύων.')
         source=re.sub(r'<select id="focusFilter">.*?</select>','<select id="focusFilter"><option value="" data-en="All categories" data-el="Όλες οι κατηγορίες">All categories</option><option value="Raspberry Pi">Raspberry Pi</option></select>',source,count=1,flags=re.S)
     elif view=='apps':
         source=bilingual(source,'Software projects','Applications','Εφαρμογές')
-        source=bilingual(source,'Local AI assistants, desktop software, automation and web development. Every project is labelled with its current stage.','Completed applications, with accurate descriptions and redacted demonstrations where appropriate.','Ολοκληρωμένες εφαρμογές, με ακριβή περιγραφή και απόκρυψη στοιχείων όπου απαιτείται.')
+        source=bilingual(source,'Local AI assistants, desktop software, automation and web development. Every project is labelled with its current stage.','Applications and tools for everyday workflows.','Εφαρμογές και εργαλεία για καθημερινές εργασίες.')
         source=source.replace('10 / 10 projects','1 / 1 project')
         source=source.replace('PROJECT INDEX / SOFTWARE','COMPLETED APPLICATIONS').replace('SOFTWARE / 03','APPLICATION / 01')
-        source=bilingual(source,'A completed personal workflow application, not a claim of production certification.','A completed personal workflow application, shown with redacted test data. Not a claim of production certification.','Ολοκληρωμένη εφαρμογή διαχείρισης εργασιών, με ανωνυμοποιημένα δεδομένα δοκιμής. Χωρίς ισχυρισμό πιστοποίησης παραγωγής.')
+        source=bilingual(source,'A completed personal workflow application, not a claim of production certification.','An application for organising maintenance requests, reports and exports. The preview uses sample data.','Εφαρμογή οργάνωσης αιτημάτων συντήρησης, αναφορών και εξαγωγών. Η προεπισκόπηση χρησιμοποιεί δοκιμαστικά δεδομένα.')
         source=re.sub(r'<select id="focusFilter">.*?</select>','<select id="focusFilter"><option value="" data-en="All categories" data-el="Όλες οι κατηγορίες">All categories</option><option value="Desktop">Desktop</option></select>',source,count=1,flags=re.S)
     elif view=='explorer':
         source=bilingual(source,'A complete visual index of my software, hardware and ideas.','Explore completed applications and hardware.','Εξερεύνησε ολοκληρωμένες εφαρμογές και hardware.')
@@ -173,7 +180,7 @@ def transform(source,view):
         source=ARTICLE.sub(lambda m:m[0] if not ('download-row' in m[0] and not any(guide_allowed(x) for x in re.findall(r'guide=([a-z0-9-]+)',m[0]))) else '',source)
         source=bilingual(source,'18 projects, separate English and Greek guides. Educational reconstructions, not private source code.','English and Greek guides for the published work. Educational instructions, not private source code.','Ελληνικοί και αγγλικοί οδηγοί για τα δημοσιευμένα έργα. Εκπαιδευτικές οδηγίες, όχι ιδιωτικός κώδικας.')
     elif view=='gallery':
-        source=replace_section(source,'axi-new-tour','<div class="wrap"><p class="eyebrow">AXI / CURRENT PORTFOLIO</p>'+bi('Current portfolio','Τρέχον portfolio','h2')+bi('The earlier recording is archived. This gallery uses live navigation.','Η προηγούμενη καταγραφή αρχειοθετήθηκε. Η συλλογή χρησιμοποιεί ζωντανή πλοήγηση.','p')+link('websites.html','Websites ↗','Ιστοσελίδες ↗')+link('apps.html','Apps ↗','Εφαρμογές ↗')+link('hardware.html','Hardware ↗','Hardware ↗')+'</div>')
+        source=replace_section(source,'axi-new-tour','<div class="wrap"><p class="eyebrow">AXI / CURRENT PORTFOLIO</p>'+bi('Current portfolio','Τρέχον portfolio','h2')+bi('Explore the current website.','Εξερεύνησε την τρέχουσα ιστοσελίδα.','p')+link('websites.html','Websites ↗','Ιστοσελίδες ↗')+link('apps.html','Apps ↗','Εφαρμογές ↗')+link('hardware.html','Hardware ↗','Hardware ↗')+'</div>')
     elif view=='about':
         source=bilingual(source,'AI Systems & Agency','Learning and practical development','Μάθηση και πρακτική ανάπτυξη')
         source=bilingual(source,'Explore my universe.','Experience and learning.','Εμπειρία και μάθηση.')
@@ -193,6 +200,25 @@ def transform(source,view):
         source=source.replace('</head>','<meta name="robots" content="noindex,follow"></head>',1)
     elif view=='websites':source=main(source,body_websites())
     elif view=='web-hub':source=main(source,body_hub())
+    public_copy=[
+        ('Completed (owner confirmed)','Completed','Ολοκληρωμένο'),
+        ('Completed applications, with accurate descriptions and redacted demonstrations where appropriate.','Applications and tools for everyday workflows.','Εφαρμογές και εργαλεία για καθημερινές εργασίες.'),
+        ('Email/PDF intake → validated record → duplicate check → preview → human approval → Excel export. The example uses fabricated records only.','Email/PDF intake → validated record → duplicate check → preview → human approval → Excel export. Example with sample data.','Εισαγωγή email/PDF → έλεγχος εγγραφής → έλεγχος διπλοτύπων → προεπισκόπηση → ανθρώπινη έγκριση → εξαγωγή Excel. Παράδειγμα με δοκιμαστικά δεδομένα.'),
+        ('Demo screenshot · redacted','Demo · sample data','Demo · δοκιμαστικά δεδομένα'),
+        ('Screenshot preview','Preview','Προεπισκόπηση'),
+        ('A completed personal workflow application, not a claim of production certification.','An application for organising maintenance requests, reports and exports.','Εφαρμογή οργάνωσης αιτημάτων συντήρησης, αναφορών και εξαγωγών.'),
+        ('Concept illustration — not a build photo','Project illustration','Εικονογράφηση έργου'),
+        ('Udemy C++ and IBM SkillsBuild Foundations in Generative AI; completion self-reported.','Courses: Udemy C++ and IBM SkillsBuild Foundations in Generative AI.','Μαθήματα: Udemy C++ και IBM SkillsBuild Foundations in Generative AI.'),
+        ('Display name; no verified direct link.','Display name','Όνομα προφίλ'),
+        ('Written walkthrough: serve a test folder locally; bind to 127.0.0.1 for private testing. No unverified video added.','Written walkthrough: serve a test folder locally; bind to 127.0.0.1 for private testing.','Γραπτός οδηγός: τρέξε έναν δοκιμαστικό φάκελο τοπικά στην 127.0.0.1.'),
+        ('The hardware I explore, from single-board computers to microcontrollers and sensors. Reference photographs are not photos of my own setup.','Hardware I explore, from single-board computers to microcontrollers and sensors. Images are equipment illustrations.','Hardware που εξερευνώ, από single-board υπολογιστές μέχρι μικροελεγκτές και αισθητήρες. Οι εικόνες παρουσιάζουν τον εξοπλισμό.'),
+        ('The example uses fabricated records only.','Examples use sample data.','Τα παραδείγματα χρησιμοποιούν δοκιμαστικά δεδομένα.')
+    ]
+    for old,en,el in public_copy:source=bilingual(source,old,en,el)
+    # Decorative numbered/technical eyebrow labels are not functional statuses.
+    source=re.sub(r'<p class="eyebrow">(?:[0-9]{2}\s*/|AXI\s*/|PROFILE\s*/|PROJECTS\s*/|LAB\s*/|MEDIA\s*/|EXPLORE\s*/|CONTACT\s*/|POLICY\s*/|LIBRARY\s*/|CONTINUE\s*/|NODE\s*/|PRACTICAL\s*/|COMPLETED APPLICATIONS|PERSONAL BUILDS|ABOUT ME)[^<]*</p>','',source,flags=re.I)
+    # The site is a portfolio, not an app. Leave the offline guide service intact.
+    source=re.sub(r'<button[^>]*id="installApp"[^>]*>.*?</button>','',source,flags=re.S)
     base='../' if view.startswith('projects/') else ''
     nav='<div class="navlinks" id="navlinks">'+''.join('<a href="'+base+n+'.html"'+(' aria-current="page"' if n==view else '')+'>'+bi(en,el)+'</a>' for n,en,el in NAV)+'</div>'
     source=re.sub(r'<div class="navlinks" id="navlinks">.*?</div>',lambda _:nav,source,count=1,flags=re.S)
@@ -207,6 +233,7 @@ def stage_showcase(root):
     root=Path(root); count=0
     for c in CLIENT_CASES:
         if c.get('screenshot') and not (root/c['screenshot']['path']).is_file():raise ValueError('Missing actual client screenshot')
+        if c.get('preview') and not all((root/c['preview'][f]).is_file() for f in ('poster','video')):raise ValueError('Missing device preview')
         for k,fields in [('comparison',('before','after')),('demo',('video',))]:
             data=c.get(k)
             if data and not all((root/data[f]).is_file() for f in fields):raise ValueError('Missing proof asset')
@@ -223,11 +250,11 @@ def stage_showcase(root):
     p.write_text('window.AXI_GUIDES='+json.dumps({k:v for k,v in json.loads(m[1]).items() if guide_allowed(k)})+';\n')
     p=root/'sitemap.xml';s=p.read_text();s=re.sub(r'<url><loc>([^<]+)</loc></url>',lambda m:'' if slug(m[1]) and slug(m[1]) not in APPROVED or m[1].endswith('/software.html') else m[0],s)
     s=s.replace('</urlset>', ''.join('<url><loc>'+OLD+n+'.html</loc></url>' for n in ['websites','apps'])+'</urlset>');p.write_text(s)
-    p=root/'sw.js';s=p.read_text();s=re.sub(r'(const VERSION="[^"]+)(";)',r'\1-editorial3\2',s,count=1)
+    p=root/'sw.js';s=p.read_text();s=re.sub(r'(const VERSION="[^"]+)(";)',r'\1-editorial4\2',s,count=1)
     s=re.sub(r'const GUIDES=(\[.*?\]);',lambda m:'const GUIDES='+json.dumps([x for x in json.loads(m[1]) if guide_allowed(Path(x).stem)])+';',s,count=1,flags=re.S)
     s=s.replace('"index.html","assets/style.css"','"index.html","websites.html","apps.html","hardware.html","assets/axi-editorial.css","assets/style.css"')
     # Change current cache key, don't remove old archive caches as an unrelated edit.
-    s=s.replace("const pdfName='axi-v5-esp32-20261206-'","const pdfName='axi-v6-editorial3-'");p.write_text(s)
+    s=s.replace("const pdfName='axi-v5-esp32-20261206-'","const pdfName='axi-v6-editorial4-'");p.write_text(s)
     p=root/'assets/site.js';s=p.read_text();s=s.replace('NEMESIS / JARVIS / Axis AI Brain','Completed applications').replace('AI Agency / Maintenance Manager','Maintenance Manager').replace('Raspberry Pi / ESP32 Pantry Wand','Raspberry Pi Server').replace('Sensor experiments / Home dashboard concept','Implemented personal hardware');p.write_text(s)
     # Keep only immediate/low-amplitude navigation. The old hover video and
     # fake model previews, and the full page-cover transition, are not shipped.

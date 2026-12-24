@@ -11,12 +11,12 @@
       "id": "featured",
       "el": "Επιλεγμένα έργα",
       "en": "Featured projects",
-      "signature": "01 / SELECTED WORK"
+      "signature": "axi-featured"
     },
     {
       "id": "capabilities",
-      "el": "Δυνατότητες",
-      "en": "Capabilities",
+      "el": "Συνεργασία",
+      "en": "Collaboration",
       "signature": "what-i-can-build"
     },
     {
@@ -26,16 +26,10 @@
       "signature": "v6-statement"
     },
     {
-      "id": "paths",
-      "el": "Software και Hardware",
-      "en": "Software and Hardware",
-      "signature": "02 / EXPLORE"
-    },
-    {
       "id": "library",
       "el": "Εργαλεία και βιβλιοθήκη",
       "en": "Tools and library",
-      "signature": "LAB / LIBRARY"
+      "signature": "axi-library"
     }
   ],
   "about": [
@@ -44,7 +38,7 @@
       "el": "Τίτλος προφίλ",
       "en": "Profile heading",
       "fixed": true,
-      "signature": "PROFILE / AXI"
+      "signature": "pagehead"
     },
     {
       "id": "intro",

@@ -54,19 +54,6 @@
       }
     }
   }
-  const group = {
-    software: ['Projects','Έργα'], apps: ['Apps','Εφαρμογές'], websites: ['Websites','Ιστοσελίδες'], hardware: ['Projects','Έργα'], explorer: ['Project index','Κατάλογος έργων'],
-    explore: ['Explore','Εξερεύνηση'], about: ['Profile','Προφίλ'], contact: ['Contact','Επικοινωνία'],
-    gallery: ['Site tour','Περιήγηση'], journal: ['Tutorials','Μαθήματα'], lab: ['Hardware','Εξοπλισμός'],
-    downloads: ['Library','Βιβλιοθήκη'], reader: ['Reader','Ανάγνωση'], privacy: ['Privacy','Απόρρητο'], '404':['404','404']
-  };
-  if (head && group[page]) {
-    const trail = element('div','studio-trail',group[page]);
-    const home = link(page === '404' ? '/index.html' : 'index.html',['AXI','AXI']);
-    trail.prepend(home);
-    one('h1',head)?.before(trail);
-  }
-
   // Catalog and index. Drive the existing filter events so counts and published items agree.
   function catalog() {
     const search = one('#projectSearch, #work-search');

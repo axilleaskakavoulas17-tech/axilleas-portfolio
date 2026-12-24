@@ -38,10 +38,13 @@ class Editorial(unittest.TestCase):
         self.assertEqual(Doc((DIST/'hardware.html').read_text()).cards,['projects/pi-server.html'])
         self.assertEqual(Doc((DIST/'websites.html').read_text()).cards,[])
         websites=(DIST/'websites.html').read_text()
-        self.assertEqual(websites.count('class="buildpanel axi-case"'),1)
+        self.assertEqual(websites.count('class="buildpanel axi-case axi-case-motion"'),1)
         self.assertIn('href="https://katerina-argyropoulou.gr/" target="_blank" rel="noopener noreferrer"',websites)
-        self.assertIn('assets/client-proof/katerina-hero.jpg',websites)
-        self.assertTrue((DIST/'assets/client-proof/katerina-hero.jpg').is_file())
+        self.assertIn('assets/client-proof/katerina-devices-poster.webp',websites)
+        self.assertIn('assets/client-proof/katerina-devices-preview.mp4',websites)
+        self.assertTrue((DIST/'assets/client-proof/katerina-devices-preview.mp4').is_file())
+        self.assertNotIn('Actual homepage screenshot (cropped)',websites)
+        self.assertIn('data-axi-preview-toggle',websites)
         self.assertNotIn('data-axi-demo=',(DIST/'websites.html').read_text())
         self.assertNotIn('data-axi-comparison=',(DIST/'websites.html').read_text())
     def test_contact_endpoint_and_inline_hashes_unchanged_in_intent(self):
@@ -64,6 +67,19 @@ class Editorial(unittest.TestCase):
         self.assertLess(contact.index('name="consent"'),contact.index('type="submit"'))
         self.assertLess(contact.index('type="submit"'),contact.index('id="contact-privacy-note"'))
         self.assertIn('aria-describedby="contact-privacy-note"',contact)
+    def test_home_and_public_copy_are_clean(self):
+        home=(DIST/'index.html').read_text()
+        self.assertIn('class="axi-collaboration"',home)
+        self.assertIn('href="contact.html?start=web#start-project"',home)
+        self.assertNotIn('Discover the work.',home)
+        self.assertNotIn('01 / SELECTED WORK',home)
+        self.assertNotIn('02 / EXPLORE',home)
+        self.assertIn('Learn by building. Build with purpose.',home)
+        for page in [*DIST.glob('*.html'),*DIST.glob('projects/*.html')]:
+            if page.name=='admin.html':continue
+            self.assertNotIn('id="installApp"',page.read_text(),page.name)
+            self.assertNotIn('Completed (owner confirmed)',page.read_text(),page.name)
+        self.assertIn('serviceWorker.register',(DIST/'assets/v4.js').read_text())
     def test_no_hover_preview_and_avatar_source_retained(self):
         self.assertNotIn('pointerenter',(DIST/'assets/v6-professional.js').read_text());self.assertNotIn('axi-nav-motion-v2',(DIST/'assets/v6-professional.js').read_text())
         self.assertIn('prefers-reduced-motion',(DIST/'assets/axi-editorial.css').read_text())

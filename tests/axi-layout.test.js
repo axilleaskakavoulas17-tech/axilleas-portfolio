@@ -81,3 +81,14 @@ test('old About layout records preserve revisions and remaining order without re
  assert.equal(await publishLayout(db,'bad',t,{page:'about',draftRevision:2,publishedRevision:1}),null);
  assert.equal((await publishLayout(db,session,t,{page:'about',draftRevision:2,publishedRevision:1})).revision,2);
 });
+
+test('legacy Home layout keeps remaining order, removing duplicate exploration section',async()=>{
+ const {sql,db}=setup(),base=defaultLayout('index');
+ assert.equal(base.length,5);assert.ok(!base.some(x=>x.id==='paths'));
+ const old=[base[0],base[2],{id:'paths',visible:true},base[1],...base.slice(3)];
+ const expected=old.filter(x=>x.id!=='paths');
+ assert.equal(validLayout('index',old),null);
+ assert.deepEqual(layoutDraft({page:'index',items:old,expectedRevision:0}).items,expected);
+ sql.prepare("INSERT INTO axi_layout(page,stage,settings,revision) VALUES('index','published',?,1)").run(JSON.stringify(old));
+ assert.deepEqual(await publicLayout(db,'index'),expected);
+});

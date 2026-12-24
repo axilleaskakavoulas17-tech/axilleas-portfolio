@@ -41,7 +41,7 @@
   }
   function gazeOffset(x,y){const response=v=>Math.sign(v)*(1-Math.pow(1-Math.abs(clamp(v,-1,1)),1.18));x=response(x);y=response(y);return {dx:9*x*Math.sqrt(1-.22*y*y),dy:7.8*y*Math.sqrt(1-.22*x*x)}}
   function axis(value,center,size){const origin=clamp(center,1,Math.max(1,size-1)),d=value-origin;return clamp(d/Math.max(1,d<0?origin:size-origin),-1,1)}
-  function target(){if(!pointer){tx=ty=0;return}const r=image.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H),cx=r.left+(r.width-W*scale)/2+367.5*scale,cy=r.top+(r.height-H*scale)/2+318*scale;tx=axis(pointer.x,cx,document.documentElement.clientWidth);ty=axis(pointer.y,cy,document.documentElement.clientHeight)}
+  function target(){if(!pointer){tx=ty=0;return}const r=image.getBoundingClientRect(),cover=typeof getComputedStyle==='function'&&getComputedStyle(image).objectFit==='cover',scale=(cover?Math.max:Math.min)(r.width/W,r.height/H),cx=r.left+(r.width-W*scale)/2+367.5*scale,cy=r.top+(cover?0:(r.height-H*scale)/2)+318*scale;tx=axis(pointer.x,cx,document.documentElement.clientWidth);ty=axis(pointer.y,cy,document.documentElement.clientHeight)}
   function draw(blink){
     ctx.clearRect(0,0,W,H);const g=gazeOffset(x,y);
     for(const p of patches){
