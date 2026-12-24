@@ -9,7 +9,15 @@ APPROVED = {'maintenance-manager', 'pi-server'}
 ALLOWED_GUIDES = {'maintenance-manager', 'pi-server','cv'}
 # Require a confirmed client relationship, permission, actual build, and (for a
 # coming-soon website) a real agreed release date. Nothing unverified is listed.
-CLIENT_CASES = []
+CLIENT_CASES = [{
+    'confirmed_client': True, 'showcase_permission': True, 'actual_build': True,
+    'status': 'live', 'url': 'https://katerina-argyropoulou.gr/',
+    'title_en': 'Katerina Argyropoulou',
+    'title_el': 'Κατερίνα Αργυροπούλου',
+    'description_en': 'Professional portfolio for a mechanical engineer focused on technical operations and renewable energy. Bilingual presentation of expertise, career experience and CV.',
+    'description_el': 'Επαγγελματικό portfolio μηχανολόγου μηχανικού με αντικείμενο την τεχνική λειτουργία εγκαταστάσεων και τις ανανεώσιμες πηγές ενέργειας. Δίγλωσση παρουσίαση εξειδίκευσης, εμπειρίας και βιογραφικού.',
+    'screenshot': {'path':'assets/client-proof/katerina-hero.jpg','verified_actual':True,'permission':True,'width':1440,'height':649}
+}]
 # Set this only after the independent Hub has a reviewed, verified HTTPS URL.
 VERIFIED_HUB_URL = None
 OLD = 'https://axilleaskakavoulas17-tech.github.io/axilleas-portfolio/'
@@ -102,9 +110,14 @@ def body_websites():
         if w['status']=='coming-soon':
             date.fromisoformat(w['agreed_release_date']);status=bi('Coming soon','Σύντομα');detail=bi('Agreed release: '+w['agreed_release_date'],'Συμφωνημένη κυκλοφορία: '+w['agreed_release_date'],'p')
         elif w['status']=='live' and urlparse(w.get('url','')).scheme=='https':
-            status=bi('Live','Διαθέσιμο');detail=link(w['url'],'Visit website ↗','Άνοιγμα ιστοσελίδας ↗')
+            status=bi('Live','Διαθέσιμο','span','axi-case-status');detail='<a class="btn primary" href="'+html.escape(w['url'],quote=True)+'" target="_blank" rel="noopener noreferrer">'+bi('Visit live website ↗','Άνοιγμα ιστοσελίδας ↗')+'</a>'
         else: raise ValueError('Client site requires approved status and address/date')
-        cards.append('<article class="buildpanel axi-case">'+status+bi(w['title_en'],w['title_el'],'h2')+bi(w['description_en'],w['description_el'],'p')+detail+optional_proof(w,i)+'</article>')
+        screenshot=w.get('screenshot');figure=''
+        if screenshot:
+            path=screenshot['path'];width=screenshot['width'];height=screenshot['height']
+            if screenshot.get('verified_actual') is not True or screenshot.get('permission') is not True or not re.fullmatch(r'assets/client-proof/[a-zA-Z0-9_-]+\.(?:png|webp|jpg)',path) or not all(type(n) is int and n>0 for n in (width,height)):raise ValueError('Unverified image')
+            figure='<figure class="axi-case-visual"><img src="'+html.escape(path,quote=True)+'" width="'+str(width)+'" height="'+str(height)+'" decoding="async" alt="Actual homepage of Katerina Argyropoulou’s professional website"><figcaption>'+bi('Actual homepage screenshot (cropped).','Πραγματικό screenshot της αρχικής (περικοπή).')+'</figcaption></figure>'
+        cards.append('<article class="buildpanel axi-case">'+figure+'<div class="axi-case-copy">'+status+bi(w['title_en'],w['title_el'],'h2')+bi(w['description_en'],w['description_el'],'p')+detail+optional_proof(w,i)+'</div></article>')
     content=''.join(cards) or '<article class="axi-web-empty"><div class="axi-work-index"><span aria-hidden="true">—</span>'+bi('Client work','Έργα πελατών','p')+'</div><div>'+bi('No case studies published yet.','Δεν έχουν δημοσιευτεί ακόμη έργα.','h2')+bi('This portfolio features only completed client work, or an already built website with an agreed release date and permission to showcase it.','Το portfolio παρουσιάζει μόνο ολοκληρωμένα έργα πελατών ή έτοιμες ιστοσελίδες με συμφωνημένη ημερομηνία κυκλοφορίας και άδεια προβολής.','p')+link('contact.html?start=web#start-project','Discuss a website ↗','Συζήτησε μια ιστοσελίδα ↗','btn primary')+'</div></article>'
     notes='<section class="axi-web-notes"><div>'+bi('The work, not the pitch.','Τα έργα, όχι η υπόσχεση.','h2')+bi('What you will find in each published case.','Τι θα βρεις σε κάθε δημοσιευμένη παρουσίαση.','p')+'</div><div><article>'+bi('01  /  Website','01  /  Ιστοσελίδα','h3')+bi('A short brief and a real view of the interface.','Σύντομη περιγραφή και πραγματική εικόνα του UI.','p')+'</article><article>'+bi('02  /  Demo','02  /  Demo','h3')+bi('A genuine recording, up to 30 seconds, where available.','Πραγματική καταγραφή έως 30 δευτερόλεπτα, όπου διατίθεται.','p')+'</article><article>'+bi('03  /  Redesign','03  /  Ανασχεδιασμός','h3')+bi('Before and after, when the original and new design can be shown with permission.','Πριν και μετά, όταν υπάρχει άδεια προβολής του αρχικού και νέου σχεδιασμού.','p')+'</article></div></section>'
     return '<div class="wrap">'+heading('Websites','Ιστοσελίδες','Selected website work for others.','Επιλεγμένες δουλειές ιστοσελίδων για άλλους.')+'<section class="section axi-editorial-cases">'+content+'</section>'+notes+'</div>'
@@ -193,6 +206,7 @@ def transform(source,view):
 def stage_showcase(root):
     root=Path(root); count=0
     for c in CLIENT_CASES:
+        if c.get('screenshot') and not (root/c['screenshot']['path']).is_file():raise ValueError('Missing actual client screenshot')
         for k,fields in [('comparison',('before','after')),('demo',('video',))]:
             data=c.get(k)
             if data and not all((root/data[f]).is_file() for f in fields):raise ValueError('Missing proof asset')
@@ -209,11 +223,11 @@ def stage_showcase(root):
     p.write_text('window.AXI_GUIDES='+json.dumps({k:v for k,v in json.loads(m[1]).items() if guide_allowed(k)})+';\n')
     p=root/'sitemap.xml';s=p.read_text();s=re.sub(r'<url><loc>([^<]+)</loc></url>',lambda m:'' if slug(m[1]) and slug(m[1]) not in APPROVED or m[1].endswith('/software.html') else m[0],s)
     s=s.replace('</urlset>', ''.join('<url><loc>'+OLD+n+'.html</loc></url>' for n in ['websites','apps'])+'</urlset>');p.write_text(s)
-    p=root/'sw.js';s=p.read_text();s=re.sub(r'(const VERSION="[^"]+)(";)',r'\1-editorial2\2',s,count=1)
+    p=root/'sw.js';s=p.read_text();s=re.sub(r'(const VERSION="[^"]+)(";)',r'\1-editorial3\2',s,count=1)
     s=re.sub(r'const GUIDES=(\[.*?\]);',lambda m:'const GUIDES='+json.dumps([x for x in json.loads(m[1]) if guide_allowed(Path(x).stem)])+';',s,count=1,flags=re.S)
     s=s.replace('"index.html","assets/style.css"','"index.html","websites.html","apps.html","hardware.html","assets/axi-editorial.css","assets/style.css"')
     # Change current cache key, don't remove old archive caches as an unrelated edit.
-    s=s.replace("const pdfName='axi-v5-esp32-20261206-'","const pdfName='axi-v6-editorial2-'");p.write_text(s)
+    s=s.replace("const pdfName='axi-v5-esp32-20261206-'","const pdfName='axi-v6-editorial3-'");p.write_text(s)
     p=root/'assets/site.js';s=p.read_text();s=s.replace('NEMESIS / JARVIS / Axis AI Brain','Completed applications').replace('AI Agency / Maintenance Manager','Maintenance Manager').replace('Raspberry Pi / ESP32 Pantry Wand','Raspberry Pi Server').replace('Sensor experiments / Home dashboard concept','Implemented personal hardware');p.write_text(s)
     # Keep only immediate/low-amplitude navigation. The old hover video and
     # fake model previews, and the full page-cover transition, are not shipped.

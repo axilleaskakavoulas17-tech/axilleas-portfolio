@@ -36,10 +36,16 @@ if __name__ == '__main__':
         p.locator('a.project').first.hover();p.wait_for_timeout(250);check('no hover-activated video/preview',p.locator('a.project video, .axi-six-active').count()==0)
         p.locator('#navlinks a').nth(1).focus();p.keyboard.press('Enter');p.wait_for_url('**/websites.html');check('keyboard Website navigation',p.locator('h1').inner_text()=='Websites')
         p.locator('#language').click();check('bilingual Websites',p.locator('h1').inner_text()=='Ιστοσελίδες');p.locator('#language').click()
-        check('no fabricated client or proof',p.locator('[data-axi-demo],[data-axi-comparison],.axi-case').count()==0)
+        check('one verified client and no fabricated recording/comparison',p.locator('.axi-case').count()==1 and p.locator('[data-axi-demo],[data-axi-comparison]').count()==0)
+        check('client case opens verified external URL in new tab',p.locator('.axi-case a').get_attribute('href')=='https://katerina-argyropoulou.gr/' and p.locator('.axi-case a').get_attribute('target')=='_blank' and 'noopener' in p.locator('.axi-case a').get_attribute('rel'))
+        check('actual case screenshot loads',p.locator('.axi-case img').evaluate('(img)=>img.complete && img.naturalWidth===1440'))
+        p.goto(url+'about.html',wait_until='load')
+        check('About timeline all five entries visible without controls',p.locator('.axi-timeline-list li:visible').count()==5 and p.locator('.ax-tunnel,.studio-jumps,#tech-desk').count()==0)
+        check('About CV downloads retained',p.locator('#axi-cv-downloads a[download]').count()==2)
         p.goto(url+'contact.html?start=web#start-project',wait_until='load');f=p.locator('#contactForm');
         check('contact prefill preserved',p.locator('#purpose').input_value()=='Project inquiry' and p.locator('#axi-kind').input_value()=='web');
         check('contact consent validation untouched',not f.evaluate('(f)=>f.checkValidity()') and f.get_attribute('action')=='https://formspree.io/f/xvkrodvo')
+        check('contact privacy notice follows Send button but describes required consent',p.locator('#contactForm').evaluate('(f)=>{const c=f.querySelector("[name=consent]"),b=f.querySelector("[type=submit]"),n=f.querySelector("#contact-privacy-note");return c.required&&c.getAttribute("aria-describedby")===n.id&&!!(b.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)}'))
         check('contact name/email autocomplete',p.locator('#sender').get_attribute('autocomplete')=='name' and p.locator('#email').get_attribute('autocomplete')=='email')
         check('Hub card is coming soon and no fabricated link',p.locator('.axi-hub-card').is_visible() and p.locator('.axi-hub-card a').count()==0 and 'Coming soon' in p.locator('.axi-hub-card').inner_text())
         check('no visible Formspree branding', 'Formspree' not in p.locator('main').inner_text())

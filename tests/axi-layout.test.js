@@ -66,3 +66,18 @@ test('gallery layout can reorder sections without hiding its fixed heading',asyn
  assert.equal(reorderHTML(html,'gallery',items),'<main><section>Heading</section><section>Live</section><section>Tour</section></main>');
  const {db}=setup();assert.equal((await saveLayout(db,session,t,{page:'gallery',items,expectedRevision:0})).revision,1);
 });
+
+test('old About layout records preserve revisions and remaining order without reviving retired desk',async()=>{
+ const {sql,db}=setup(),base=defaultLayout('about'),[head,intro,experience]=base;
+ assert.equal(base.length,3);assert.ok(!base.some(x=>x.id==='desk'));
+ const old=[head,experience,{id:'desk',visible:true},intro],expected=[head,experience,intro];
+ assert.equal(validLayout('about',old),null);
+ assert.deepEqual(layoutDraft({page:'about',items:old,expectedRevision:0}).items,expected);
+ assert.equal(layoutDraft({page:'about',items:[head,experience,{id:'evil',visible:true},intro],expectedRevision:0}),null);
+ sql.prepare("INSERT INTO axi_layout(page,stage,settings,revision) VALUES('about','draft',?,2)").run(JSON.stringify(old));
+ sql.prepare("INSERT INTO axi_layout(page,stage,settings,revision) VALUES('about','published',?,1)").run(JSON.stringify(old));
+ const rows=await layoutRows(db,'about');assert.equal(rows.draft.revision,2);assert.deepEqual(rows.draft.items,expected);
+ assert.deepEqual(await publicLayout(db,'about'),expected);
+ assert.equal(await publishLayout(db,'bad',t,{page:'about',draftRevision:2,publishedRevision:1}),null);
+ assert.equal((await publishLayout(db,session,t,{page:'about',draftRevision:2,publishedRevision:1})).revision,2);
+});

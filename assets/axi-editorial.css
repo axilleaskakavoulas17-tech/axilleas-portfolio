@@ -139,3 +139,28 @@ main :where(.project,.clean-card,.path,.axi-cap-card):hover{transform:translateY
 }
 :is([data-studio-view="apps"],[data-studio-view="hardware"]) .axi-catalog:has(.axi-catalog-grid>.project:only-child) .studio-options{display:none}
 [data-studio-view="apps"] .axi-catalog-grid>.project:only-child .cardbody p{max-width:48ch}
+
+/* V3 focused About refresh: readable chronicle, not an animated deck. */
+[data-studio-view="about"] .ax-exp-intro{padding-bottom:0}
+[data-studio-view="about"] .axi-timeline{margin:clamp(28px,5vw,56px) 0}
+[data-studio-view="about"] .axi-timeline .ax-heading{margin-bottom:20px}
+[data-studio-view="about"] .axi-timeline .ax-heading h3{margin:0 0 6px;font-size:clamp(1.6rem,3vw,2.25rem);font-weight:620;letter-spacing:-.04em}
+[data-studio-view="about"] .axi-timeline .ax-heading p{margin:0;color:var(--muted)}
+.axi-timeline-list{margin:0;padding:0;list-style:none;border-top:1px solid var(--line);max-width:980px}
+.axi-timeline-list li{display:grid;grid-template-columns:clamp(76px,15%,145px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:baseline;border-bottom:1px solid var(--line);padding:20px 0}
+.axi-timeline-list time{font-size:clamp(1.05rem,2vw,1.35rem);font-weight:650;font-variant-numeric:tabular-nums;color:var(--accent)}
+.axi-timeline-list h4{font-size:clamp(1.05rem,1.7vw,1.3rem);margin:0 0 5px;line-height:1.35;font-weight:625;color:var(--ink)}
+.axi-timeline-list p{margin:0;color:var(--muted);font-size:1rem;line-height:1.6}
+@media(max-width:480px){.axi-timeline-list li{grid-template-columns:56px minmax(0,1fr);gap:14px;padding:17px 0}.axi-timeline-list p{font-size:.92rem}}
+#contact-privacy-note{margin-top:16px;margin-bottom:8px;max-width:58ch;line-height:1.6}
+/* A permissioned live client case. No hover/video effects. */
+[data-studio-view="websites"] .axi-case{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);padding:0;gap:0;overflow:hidden;border-radius:8px;align-items:stretch}
+.axi-case-visual{margin:0;display:flex;flex-direction:column;justify-content:center;min-width:0;background:var(--surface2);padding:clamp(12px,2vw,24px);border-right:1px solid var(--line)}
+.axi-case-visual img{display:block;width:100%;height:auto;border-radius:5px;border:1px solid var(--line)}
+.axi-case-visual figcaption{font-size:.77rem;line-height:1.4;color:var(--muted);margin:10px 0 0}
+.axi-case-copy{min-width:0;align-self:center;padding:clamp(24px,4vw,48px)}
+.axi-case-copy h2{font-size:clamp(1.65rem,3vw,2.7rem);line-height:1.1;letter-spacing:-.04em;font-weight:625;margin:12px 0 16px}
+.axi-case-copy p{color:var(--muted);font-size:1rem;margin:0 0 22px}
+.axi-case-status{display:inline-flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.08em;font-size:.73rem;font-weight:650;color:var(--accent)}
+.axi-case-status::before{content:"";width:6px;height:6px;background:var(--accent);border-radius:50%}
+@media(max-width:760px){[data-studio-view="websites"] .axi-case{grid-template-columns:minmax(0,1fr)}.axi-case-visual{border-right:0;border-bottom:1px solid var(--line)}.axi-case-copy{padding:24px}}

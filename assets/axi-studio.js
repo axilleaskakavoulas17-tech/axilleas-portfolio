@@ -154,13 +154,8 @@
     }
   }
 
-  if (page === 'about' && head) {
-    jumps(head,[['#ax-journey','Timeline','Διαδρομή'],['#ax-skills','Skills','Δεξιότητες'],
-      ['#tech-desk','3D desk','3D γραφείο'],['#axi-cv-downloads','CV','Βιογραφικό']]);
-  }
   if (page === 'lab' && head) {
-    jumps(head,[['about.html#tech-desk','Interactive desk','Διαδραστικό γραφείο'],
-      ['hardware.html','Hardware projects','Έργα hardware']]);
+    jumps(head,[['hardware.html','Hardware projects','Έργα hardware']]);
   }
   if (page === 'journal' && head) {
     jumps(head,[['#pages','GitHub Pages','GitHub Pages'],['#ollama','Ollama','Ollama'],
