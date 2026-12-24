@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib
 import json
 
-PAGES = ('index','about','contact','software','hardware','explore','explorer','lab','journal','downloads','gallery','privacy','reader')
+PAGES = ('index','about','contact','software','hardware','explore','explorer','lab','journal','downloads','gallery','privacy','reader','websites','apps')
 TAGS = {'title','span','p','h1','h2','h3','h4','h5','h6','small','strong','b','em','label','li','a','button','div','option'}
 VOID = {'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
 BLOCK = {'script','style','svg','template','noscript','canvas','textarea','select'}

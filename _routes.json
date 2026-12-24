@@ -31,7 +31,11 @@
     "/reader",
     "/reader.html",
     "/p/*",
-    "/sitemap.xml"
+    "/sitemap.xml",
+    "/websites",
+    "/websites.html",
+    "/apps",
+    "/apps.html"
   ],
   "exclude": []
 }

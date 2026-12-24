@@ -55,7 +55,7 @@
     }
   }
   const group = {
-    software: ['Projects','Έργα'], hardware: ['Projects','Έργα'], explorer: ['Project index','Κατάλογος έργων'],
+    software: ['Projects','Έργα'], apps: ['Apps','Εφαρμογές'], websites: ['Websites','Ιστοσελίδες'], hardware: ['Projects','Έργα'], explorer: ['Project index','Κατάλογος έργων'],
     explore: ['Explore','Εξερεύνηση'], about: ['Profile','Προφίλ'], contact: ['Contact','Επικοινωνία'],
     gallery: ['Site tour','Περιήγηση'], journal: ['Tutorials','Μαθήματα'], lab: ['Hardware','Εξοπλισμός'],
     downloads: ['Library','Βιβλιοθήκη'], reader: ['Reader','Ανάγνωση'], privacy: ['Privacy','Απόρρητο'], '404':['404','404']
@@ -112,16 +112,16 @@
     window.addEventListener('pageshow',() => select.dispatchEvent(new Event('change')));
     panel.classList.add('studio-filters');
   }
-  if (['software','hardware','explorer'].includes(page)) catalog();
+  if (['software','hardware','apps','explorer'].includes(page)) catalog();
 
   if (page === 'project') {
     const hero = one('.detailhero');
     if (hero && !one('.breadcrumbs',hero) && ['software','hardware'].includes(parent)) {
       const trail = element('p','breadcrumbs');
       const title = one('h1',hero)?.textContent.replace(/\.$/,'') || slug;
-      const category = parent === 'software' ? 'Software' : 'Hardware';
+      const category = parent === 'software' ? 'Apps' : 'Hardware';
       trail.append(link('../index.html',['Home','Αρχική']),' / ',
-        link('../'+parent+'.html',[category,category]),' / ',title);
+        link('../'+(parent==='software'?'apps':parent)+'.html',[category,category]),' / ',title);
       hero.firstElementChild?.prepend(trail);
     }
     const sections = all('main .wrap > section.section');
@@ -172,7 +172,7 @@
     if (tour) tour.id = 'recording';
     if (chapters) chapters.id = 'live-pages';
     if (images) images.id = 'visuals';
-    jumps(head,[['#recording','Recorded tour','Βίντεο περιήγησης'],
+    jumps(head,[['#recording','Current portfolio','Τρέχον portfolio'],
       ['#live-pages','Current pages','Τρέχουσες σελίδες'],['#visuals','Images','Εικόνες']]);
   }
   if (page === 'privacy' && head) {

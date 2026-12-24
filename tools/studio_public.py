@@ -21,6 +21,8 @@ ICONS = {
     '404': 'M12 12l18 18m-10 9 19-19 8 8-19 19zM83 83 65 65M76 56 56 76l-8-8 20-20zM54 54l-9-9m16 2-9-9M22 63l-8 4m15 4-4 9m45-57 8-5m-15-2 2-7'
 }
 
+ICONS.update({'websites': ICONS['software'], 'apps': ICONS['explorer']})
+
 def bilingual(en,el):
     return f'<span data-en="{escape(en)}" data-el="{escape(el)}">{escape(en)}</span>'
 
@@ -77,7 +79,9 @@ HARDWARE = {'raspberry-pi', 'pi-server', 'pantry-wand', 'sensor-lab', 'home-dash
 def transform(source,view):
     if 'data-studio-view=' in source:
         raise ValueError('Duplicate public design pass')
-    source=source.replace('</head>', '<link rel="stylesheet" href="/assets/axi-studio.css"></head>',1)
+    editorial=re.search(r'<link rel="stylesheet" href="(?:\.\./)?assets/axi-editorial\.css">',source)
+    if editorial:source=source.replace(editorial[0],'',1)
+    source=source.replace('</head>', '<link rel="stylesheet" href="/assets/axi-studio.css">'+(editorial[0] if editorial else '')+'</head>',1)
     source=source.replace('</body>', '<script defer src="/assets/axi-studio.js"></script></body>',1)
     source=source.replace('<body ',f'<body data-studio-view="{view}" ',1)
     # The existing service worker uses cache-first for the motion14 URL.
@@ -88,11 +92,11 @@ def transform(source,view):
         source=source.replace('data-base=""','data-base="/"')
     if view in ICONS:
         source=re.sub(r'<section class="pagehead[^"]*">',lambda m:m[0]+drawing(view),source,count=1)
-    if view in ('software','hardware'):
+    if view in ('software','hardware','apps'):
         bar='<div class="axi-category-bar">'
         search=('<label class="studio-query">'+bilingual('Search projects','Αναζήτηση έργων')+
                 '<input type="search" id="projectSearch" autocomplete="off" placeholder="'+
-                ('Python, AI, Web' if view=='software' else 'ESP32, Raspberry Pi')+'"></label>')
+                ('PDF, Excel' if view in ('software','apps') else 'Raspberry Pi')+'"></label>')
         source=source.replace(bar,bar+search,1)
         # Keep the original hashed field identifiers for any owner-published overrides.
         old = 'Software projects' if view == 'software' else 'Hardware projects'

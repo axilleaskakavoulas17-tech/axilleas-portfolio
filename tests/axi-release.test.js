@@ -25,8 +25,8 @@ test('dynamic sitemap lists only safe active published pages and preserves stati
  const request=new Request(origin+'/sitemap.xml');
  const enabled=await middleware({request,env:{DB,AXI_DYNAMIC_ENABLED:'1',AXI_BUILDER_ENABLED:'1'},next:()=>{throw Error('unexpected')}});
  assert.match(enabled.headers.get('Content-Type'),/xml/);assert.equal(enabled.headers.get('Cache-Control'),'no-store');
- const xml=await enabled.text();for(const p of ['/projects/new-project','/p/valid-page','/projects/nemesis'])assert.ok(xml.includes(origin+p+'</loc>'));
- for(const p of ['bad<script>','/p/broken','/admin','github.io'])assert.ok(!xml.includes(p));
+ const xml=await enabled.text();for(const p of ['/projects/pi-server','/projects/maintenance-manager','/p/valid-page','/websites','/apps'])assert.ok(xml.includes(origin+p+'</loc>'));
+ for(const p of ['bad<script>','/p/broken','/admin','github.io','/projects/new-project','/projects/nemesis','/software</loc>'])assert.ok(!xml.includes(p));
  const disabled=await (await sitemapResponse(request,{DB})).text();assert.ok(!disabled.includes('/p/valid-page'));assert.ok(!disabled.includes('/projects/new-project'));
  const fallback=await (await sitemapResponse(request,{DB:{prepare(){throw Error('offline')}},AXI_DYNAMIC_ENABLED:'1',AXI_BUILDER_ENABLED:'1'})).text();assert.equal(fallback,disabled);
  assert.equal(await (await sitemapResponse(new Request(origin+'/sitemap.xml',{method:'HEAD'}),{})).text(),'');

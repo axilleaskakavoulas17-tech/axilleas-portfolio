@@ -2,6 +2,8 @@
 from pathlib import Path
 import hashlib, json, re, shutil, zipfile
 
+from tools.showcase_editorial import copy_ignore, guide_allowed, stage_showcase
+
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'dist'
 PACKAGE = ROOT / 'AXI_Rewritten_Project_Guides_EL_EN.zip'
@@ -14,9 +16,9 @@ if OUT.exists():
     shutil.rmtree(OUT)
 OUT.mkdir()
 for folder in PUBLIC_DIRS:
-    shutil.copytree(ROOT / folder, OUT / folder)
+    shutil.copytree(ROOT / folder, OUT / folder, ignore=copy_ignore)
 for path in [*ROOT.glob('*.html'), *(ROOT / n for n in PUBLIC_FILES)]:
-    if path.is_file():
+    if path.is_file() and path.name != 'web-hub.html':
         shutil.copy2(path, OUT / path.name)
 
 if PACKAGE.exists():
@@ -43,8 +45,11 @@ if PACKAGE.exists():
             data = json.loads(z.read(f'reader-pages/{k}/text.json'))
             if not isinstance(data, list) or len(data) != 2 or not all(isinstance(p, str) and p.strip() for p in data):
                 raise ValueError('Invalid page text: ' + k)
-            shutil.rmtree(OUT / 'reader-pages' / k)
+            if guide_allowed(k):
+                shutil.rmtree(OUT / 'reader-pages' / k)
         for n in sorted(expected - {'README.txt'}):
+            if n.startswith('guides/') and not guide_allowed(Path(n).stem):continue
+            if n.startswith('reader-pages/') and not guide_allowed(n.split('/')[1]):continue
             data = z.read(n)
             if n.endswith('.pdf') and not data.startswith(b'%PDF-'):
                 raise ValueError('Invalid PDF: ' + n)
@@ -61,6 +66,7 @@ if PACKAGE.exists():
         source = re.sub(r'(const VERSION="[^"]+)(";)', r'\1-guides-' + digest + r'\2', source, count=1)
         sw.write_text(source, encoding='utf-8')
     print(f'Updated {len(ids)} guides and their previews.')
+print('Editorial showcase:', stage_showcase(OUT))
 # Normalize only published SEO metadata for the dedicated Cloudflare deployment.
 from tools.seo_origin import stage_seo
 print('SEO metadata:', stage_seo(OUT))

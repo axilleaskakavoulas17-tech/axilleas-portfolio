@@ -520,7 +520,7 @@ byId('export-builder').addEventListener('click',()=>run(async()=>{
 }));
 resetBuilder();resetMedia();
 
-const originalNavigation={links:[{path:'/',en:'Home',el:'Αρχική'},{path:'/software',en:'Software',el:'Software'},{path:'/hardware',en:'Hardware',el:'Hardware'},{path:'/about',en:'About',el:'Σχετικά'},{path:'/explore',en:'Explore',el:'Εξερεύνηση'},{path:'/contact',en:'Contact',el:'Επικοινωνία'}],footer:{el:'AXI / Developer & Maker',en:'AXI / Developer & Maker'}};
+const originalNavigation={links:[{path:'/',en:'Home',el:'Αρχική'},{path:'/websites',en:'Websites',el:'Ιστοσελίδες'},{path:'/apps',en:'Apps',el:'Εφαρμογές'},{path:'/about',en:'About',el:'Σχετικά'},{path:'/contact',en:'Contact',el:'Επικοινωνία'}],footer:{el:'AXI / Developer & Maker',en:'AXI / Developer & Maker'}};
 function resetNavigation(){
  navigationData=null;navigationLinks=[];navigationDirty=false;byId('navigation-form').reset();byId('navigation-form').hidden=true;byId('navigation-links').replaceChildren();byId('navigation-preview-links').replaceChildren();byId('navigation-preview-footer').textContent='';byId('navigation-state').textContent='Φόρτωση...';
 }

@@ -1,0 +1,59 @@
+"""Read-only browser smoke test on an existing generated dist. Never submits Contact."""
+from pathlib import Path
+from functools import partial
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from playwright.sync_api import sync_playwright
+import json, os
+
+ROOT=Path(__file__).resolve().parents[1]
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*_): pass
+if __name__ == '__main__':
+    base=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'dist')))
+    Thread(target=base.serve_forever,daemon=True).start()
+    url=f'http://127.0.0.1:{base.server_port}/'
+    results=[]
+    def check(name,condition,detail=None):
+        results.append({'test':name,'pass':bool(condition),'detail':detail})
+    def room(browser,width,height,*,mobile=False,reduce=False,js=True):
+        c=browser.new_context(viewport={'width':width,'height':height},is_mobile=mobile,has_touch=mobile,device_scale_factor=1,reduced_motion='reduce' if reduce else 'no-preference',java_script_enabled=js,service_workers='block')
+        c.route('**/*',lambda route:route.continue_() if route.request.url.startswith(url) else route.abort())
+        return c
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None,headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+        c=room(browser,1440,900);p=c.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+        for path in ['index.html','websites.html','apps.html','hardware.html','about.html','contact.html','explorer.html']:
+            p.goto(url+path,wait_until='load')
+            check('desktop nav '+path,p.locator('#navlinks a').all_inner_texts()==['Home','Websites','Apps','About','Contact'])
+            check('desktop no overflow '+path,p.evaluate('document.documentElement.scrollWidth <= window.innerWidth+1'))
+        p.goto(url+'index.html',wait_until='load')
+        p.locator('#axi-avatar').wait_for();p.locator('#axi-avatar[data-avatar-state]:not([data-avatar-state=loading])').wait_for(state='attached',timeout=5000)
+        p.mouse.move(160,220);p.wait_for_timeout(400);a=p.locator('#axi-avatar').get_attribute('data-avatar-state')
+        hash_canvas=lambda: p.locator('#axi-avatar canvas').evaluate('(c)=>c.toDataURL()')
+        old_hash=hash_canvas();p.mouse.move(1300,360);p.wait_for_timeout(400);new_hash=hash_canvas()
+        check('avatar responsive canvas',a=='active' and old_hash!=new_hash,{'state':a,'canvasChanged':old_hash!=new_hash})
+        p.locator('a.project').first.hover();p.wait_for_timeout(250);check('no hover-activated video/preview',p.locator('a.project video, .axi-six-active').count()==0)
+        p.locator('#navlinks a').nth(1).focus();p.keyboard.press('Enter');p.wait_for_url('**/websites.html');check('keyboard Website navigation',p.locator('h1').inner_text()=='Websites')
+        p.locator('#language').click();check('bilingual Websites',p.locator('h1').inner_text()=='Ιστοσελίδες');p.locator('#language').click()
+        check('no fabricated client or proof',p.locator('[data-axi-demo],[data-axi-comparison],.axi-case').count()==0)
+        p.goto(url+'contact.html?start=web#start-project',wait_until='load');f=p.locator('#contactForm');
+        check('contact prefill preserved',p.locator('#purpose').input_value()=='Project inquiry' and p.locator('#axi-kind').input_value()=='web');
+        check('contact consent validation untouched',not f.evaluate('(f)=>f.checkValidity()') and f.get_attribute('action')=='https://formspree.io/f/xvkrodvo')
+        check('contact name/email autocomplete',p.locator('#sender').get_attribute('autocomplete')=='name' and p.locator('#email').get_attribute('autocomplete')=='email')
+        check('Hub card is coming soon and no fabricated link',p.locator('.axi-hub-card').is_visible() and p.locator('.axi-hub-card a').count()==0 and 'Coming soon' in p.locator('.axi-hub-card').inner_text())
+        check('no visible Formspree branding', 'Formspree' not in p.locator('main').inner_text())
+        check('desktop JS exceptions absent',not errors,errors)
+        p.goto(url+'contact.html',wait_until='load');p.locator('html:not(.v6-entrance)').wait_for(state='attached');p.screenshot(path=str(ROOT/'AXI-Editorial-Contact.png'),full_page=False)
+        p.goto(url+'index.html',wait_until='load');p.locator('html:not(.v6-entrance)').wait_for(state='attached');p.screenshot(path=str(ROOT/'AXI-Editorial-Desktop.png'),full_page=False);timing=p.evaluate("({dcl:performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd,fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime})");results.append({'test':'desktop local timing (not a production benchmark)','detail':timing})
+        c.close()
+        c=room(browser,390,844,mobile=True);p=c.new_page();p.goto(url+'index.html',wait_until='load');
+        check('mobile viewport fits',p.evaluate('document.documentElement.scrollWidth <= window.innerWidth+1'))
+        check('mobile navigation button visible',p.locator('#menu').is_visible());p.locator('#menu').tap();check('mobile menu expands',p.locator('#menu').get_attribute('aria-expanded')=='true');p.locator('#navlinks a').nth(2).tap();p.wait_for_url('**/apps.html');check('mobile tap Apps navigation',p.locator('a.project').count()==1)
+        p.goto(url+'contact.html',wait_until='load');check('mobile Contact fits',p.evaluate('document.documentElement.scrollWidth <= window.innerWidth+1'));check('mobile Contact Hub card readable',p.locator('.axi-hub-card').is_visible());p.locator('html:not(.v6-entrance)').wait_for(state='attached');p.locator('.axi-hub-card').scroll_into_view_if_needed();p.screenshot(path=str(ROOT/'AXI-Editorial-Mobile.png'),full_page=False)
+        timing=p.evaluate("({dcl:performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd,fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime})");results.append({'test':'mobile emulation local timing (not a real iPhone benchmark)','detail':timing});c.close()
+        c=room(browser,1440,900,reduce=True);p=c.new_page();p.goto(url+'index.html',wait_until='load');p.wait_for_timeout(200);state=p.locator('#axi-avatar').get_attribute('data-avatar-state');reduced=p.locator('a.project').first.evaluate('(a)=>getComputedStyle(a).transitionDuration');check('reduced motion pauses avatar and card transitions',state=='reduced-motion' and reduced=='0s',{'avatar':state,'transition':reduced});c.close()
+        c=room(browser,1440,900,js=False);p=c.new_page();p.goto(url+'apps.html',wait_until='load');check('JS-disabled verified app still visible',p.locator('a.project').count()==1 and p.locator('a.project').first.is_visible() and p.locator('a.project').first.evaluate('(e)=>getComputedStyle(e).opacity')=='1');c.close()
+        browser.close()
+    base.shutdown()
+    print(json.dumps(results,ensure_ascii=False,indent=2)); assert all(r.get('pass',True) for r in results),'Browser smoke test failed'

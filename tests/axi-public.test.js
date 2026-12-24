@@ -58,21 +58,20 @@ test('disabled flag, preview, admin and DB failure pass through',async()=>{
  }
  assert.equal(calls,4);
 });
-test('new project renders from published data without touching static asset',async()=>{
- let sql='';
- const db={prepare(query){sql=query;return {bind(slug){assert.equal(slug,'new-project');return {async all(){return {results:pair()}}}}}}};
- const r=await onRequest({request:new Request(origin+'/projects/new-project'),env:{DB:db,AXI_DYNAMIC_ENABLED:'1'},next:()=>{throw Error('should not call')}});
- assert.match(sql,/FROM published_projects/);assert.doesNotMatch(sql,/draft_projects/);assert.equal(r.status,200);assert.equal(r.headers.get('X-AXI-Content'),'d1');assert.match(await r.text(),/Description/);
-});
-
-test('generated project HEAD and GET are consistent, missing projects are not indexed',async()=>{
- const DB={prepare(sql){assert.match(sql,/WHERE slug=\?/);return {bind(slug){return {async all(){return {results:slug==='new-project'?pair():[]}}}}}}};
- const env={DB,AXI_DYNAMIC_ENABLED:'1'},next=()=>{throw Error('must not fall back')};
- for(const method of ['GET','HEAD']){
-  const found=await onRequest({request:new Request(origin+'/projects/new-project',{method}),env,next});
-  assert.equal(found.status,200);assert.equal(found.headers.get('Cache-Control'),'no-store');
-  const body=await found.text();assert.equal(method==='HEAD'?body==='':body.includes('Description'),true);
-  const missing=await onRequest({request:new Request(origin+'/projects/missing-project',{method}),env,next});
-  assert.equal(missing.status,404);assert.equal(missing.headers.get('X-Robots-Tag'),'noindex');if(method==='HEAD')assert.equal(await missing.text(),'');
+test('unapproved project routes fail closed before database or static fallback',async()=>{
+ const never=()=>{throw Error('must not fetch or expose an unapproved project')};
+ for(const path of ['/projects/new-project','/projects/nemesis','/projects/jarvis','/projects/missing-project']){
+  for(const method of ['GET','HEAD']){
+   const r=await onRequest({request:new Request(origin+path,{method}),env:{DB:{prepare:never},AXI_DYNAMIC_ENABLED:'1'},next:never});
+   assert.equal(r.status,404);assert.equal(r.headers.get('X-Robots-Tag'),'noindex');if(method==='HEAD')assert.equal(await r.text(),'');
+  }
  }
+});
+test('approved project retains static fallback and legacy dynamic data cannot create extra cards',async()=>{
+ const {publicProjectRows}=await import('../lib/axi-showcase.js');
+ const data=[...pair(),...pair({slug:'nemesis',status:'completed'}),...pair({slug:'pi-server',category:'hardware',status:'completed'}),...pair({slug:'maintenance-manager',status:'completed'})];
+ const allowed=pairs(publicProjectRows(data));assert.deepEqual(allowed.map(x=>x.slug),['maintenance-manager','pi-server']);
+ const DB={prepare(sql){assert.match(sql,/FROM published_projects/);return {bind(slug){assert.equal(slug,'pi-server');return {async all(){return {results:data.filter(x=>x.slug===slug)}}}}}}};
+ const r=await onRequest({request:new Request(origin+'/projects/pi-server'),env:{DB,AXI_DYNAMIC_ENABLED:'1'},next:async()=>new Response('static approved detail')});
+ assert.equal(await r.text(),'static approved detail');
 });

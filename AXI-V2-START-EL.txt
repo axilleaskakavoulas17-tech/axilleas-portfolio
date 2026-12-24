@@ -1,0 +1,15 @@
+AXI Portfolio — Editorial V2 | Πλήρης κώδικας repository
+Βάση: GitHub main 36679dd427ebc255ba7f3cccff964dec5607368a (2026-12-24).
+
+Το ZIP περιέχει ΟΛΟ τον υπάρχοντα κώδικα του repository και τις ανανεωμένες εσωτερικές σελίδες, μαζί με assets, guides, Cloudflare Functions, migrations, tests, admin/auth και το υπάρχον build_pages.py. Δεν περιλαμβάνει .git, node_modules, secrets, τοπικά credentials ή generated dist.
+
+1. Πριν την αλλαγή, κάνε backup και έλεγξε ότι δεν έχεις δικές σου μη αποθηκευμένες αλλαγές. Μην αντικαταστήσεις ποτέ τον φάκελο .git.
+2. Αποσυμπίεσε το ZIP σε ΠΡΟΣΩΡΙΝΟ φάκελο. Αντέγραψε τα ΠΕΡΙΕΧΟΜΕΝΑ στον υπάρχοντα φάκελο του repository, μαζί με τους υποφακέλους. Όχι το ίδιο το ZIP ούτε έναν επιπλέον φάκελο μέσα στο repository.
+3. Αν το main έχει νεότερες αλλαγές από το παραπάνω commit, σταμάτα και έλεγξε τις συγκρούσεις πριν αντικαταστήσεις αρχεία. Το ανοιχτό PR #15 δεν έχει ενσωματωθεί. Η V2 δεν διαγράφει παλιά tracked αρχεία· τα projects που δεν έχουν ολοκληρωθεί αποκλείονται στο Cloudflare build, αλλά τα πρωτότυπα μένουν στον πηγαίο κώδικα.
+4. Έλεγξε το git status και το git diff πριν commit/push. Χτίσε με python build_pages.py, προαιρετικά npm ci --ignore-scripts && npm test. Για τοπική προεπισκόπηση: cd dist και python -m http.server 3000 --bind 127.0.0.1. Άνοιξε http://localhost:3000.
+5. Όταν είσαι ικανοποιημένος, κάνε commit και push στο ανεξάρτητο branch για review. Μετά merge στο main. Αν το Cloudflare Pages εξακολουθεί να έχει το project axilleas συνδεδεμένο στο main, Build command python3 build_pages.py και Output directory dist, δεν χρειάζεται νέα ρύθμιση ή ξεχωριστό upload στο Cloudflare. Έλεγξε ότι το deployment πέτυχε.
+6. Μην αλλάξεις τους τρέχοντες Cloudflare D1 bindings, secrets ή access settings. Production owner login και πραγματική αποστολή φόρμας δεν δοκιμάστηκαν. Ο τοπικός server δεν εκτελεί Cloudflare Functions.
+7. Το Web Hub παραμένει Coming Soon χωρίς ψεύτικο link. Πραγματικές δημοσιεύσεις Websites και demo απαιτούν επιβεβαιωμένη δουλειά/έγκριση. 
+8. Παλιές ιδέες δεν διαγράφονται. Αν υπάρχει παράλληλο GitHub Pages raw-source deployment, έλεγξέ το ξεχωριστά γιατί δεν χρησιμοποιεί απαραίτητα το curated dist.
+
+Αυτός είναι ο πλήρης κώδικας, όχι μόνο patch.
