@@ -70,6 +70,8 @@ print('Editorial showcase:', stage_showcase(OUT))
 # Normalize only published SEO metadata for the dedicated Cloudflare deployment.
 from tools.seo_origin import stage_seo
 print('SEO metadata:', stage_seo(OUT))
+from tools.search_content import stage_search_content
+print('Search content:', stage_search_content(OUT))
 from tools.page_fields import stage_fields
 print('Editable public fields:', stage_fields(OUT))
 from tools.layout_sections import stage_layout
