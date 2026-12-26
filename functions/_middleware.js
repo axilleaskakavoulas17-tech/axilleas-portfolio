@@ -61,4 +61,5 @@ async function renderRequest(context){
  }catch{return response;}
 }
 
-export async function onRequest(context){return collectView(context,await renderRequest(context));}
+import {cleanPublicLinks} from '../lib/axi-clean-links.js';
+export async function onRequest(context){return collectView(context,cleanPublicLinks(context.request,await renderRequest(context)));}

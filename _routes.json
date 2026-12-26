@@ -35,7 +35,11 @@
     "/websites",
     "/websites.html",
     "/apps",
-    "/apps.html"
+    "/apps.html",
+    "/links",
+    "/links.html",
+    "/card",
+    "/card.html"
   ],
   "exclude": []
 }

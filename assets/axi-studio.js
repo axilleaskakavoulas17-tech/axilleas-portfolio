@@ -28,7 +28,7 @@
   }
   function link(href, copy, cls) {
     const node = element('a', cls, copy);
-    node.href = href;
+    node.href = location.origin==='https://axilleas.pages.dev' && !href.startsWith('#') ? href.replace(/(?:^|\/)(?:index)\.html(?=[?#]|$)/,'/').replace(/\.html(?=[?#]|$)/,'') : href;
     return node;
   }
   function jumps(parent, items) {
@@ -118,7 +118,7 @@
       let title;
       if (section.id === 'details') title = ['Build guide','Οδηγός'];
       else if (section.classList.contains('v6-related')) title = ['Related work','Σχετικά έργα'];
-      else if (one('a[href*="contact.html"]',section)) title = ['Feedback','Επικοινωνία'];
+      else if (one('a[href*="contact.html"], a[href$="/contact"], a[href*="/contact?"], a[href*="/contact#"]',section)) title = ['Feedback','Επικοινωνία'];
       else if (one('.featurelist',section)) title = ['Goals','Στόχοι'];
       else title = ['Architecture','Αρχιτεκτονική'];
       items.push(['#'+section.id,...title]);
