@@ -53,7 +53,11 @@ class Editorial(unittest.TestCase):
         consent=[a for t,a in new_doc.tags if t=='input' and a.get('name')=='consent'];self.assertEqual(len(consent),1);self.assertIn('required',consent[0])
         for m in re.finditer(r'<script(?:\s[^>]*)?>(.*?)</script>',new,re.S):
             if 'Connecting securely' in m[1]: self.assertIn('sha256-'+base64.b64encode(hashlib.sha256(m[1].encode()).digest()).decode(),new)
-        self.assertIn('class="axi-hub-card"',new);self.assertNotIn('href="web-hub.html"',new)
+        self.assertIn('class="axi-connect-intro"',new)
+        self.assertNotIn('axi-hub-card',new)
+        self.assertNotIn('AXI Web Hub',new)
+        self.assertNotIn('href="web-hub.html"',new)
+        self.assertFalse((DIST/'web-hub.html').exists())
         self.assertIn('Formspree',(DIST/'privacy.html').read_text());self.assertNotIn('>Formspree ↗<',new)
     def test_about_timeline_and_contact_order(self):
         about=(DIST/'about.html').read_text()

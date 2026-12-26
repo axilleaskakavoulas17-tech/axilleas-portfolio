@@ -14,7 +14,7 @@ body{font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;line-height
 .btn,.iconbtn {border-radius:8px;min-height:44px;}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent);box-shadow:none;}
 .btn.primary:hover,.btn.secondary:hover{transform:translateY(-1px);}
-main :where(.project,.clean-card,.path,.buildpanel,.axi-cap-card,.axi-connect-intro,.axi-hub-card){border-radius:12px;box-shadow:none;background:var(--surface);border-color:var(--line);}
+main :where(.project,.clean-card,.path,.buildpanel,.axi-cap-card,.axi-connect-intro){border-radius:12px;box-shadow:none;background:var(--surface);border-color:var(--line);}
 main :where(.project,.clean-card,.path,.axi-cap-card):hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:none;}
 .project .art,.project .art img {background:var(--surface2)}
 .project .art img{transform:none!important;}
@@ -23,12 +23,8 @@ main :where(.project,.clean-card,.path,.axi-cap-card):hover{transform:translateY
 .axi-empty h2{margin-top:0;font-size:clamp(1.45rem,3vw,2.4rem);line-height:1.15}
 .axi-cap-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
 .axi-editorial-secondary{display:flex;flex-wrap:wrap;gap:12px;margin:12px auto 36px;}
-#start-project.axi-connect-section {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;}
-.axi-connect-intro,.axi-hub-card{margin-top:0;padding:clamp(20px,3vw,32px);border:1px solid var(--line);}
-.axi-hub-card{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;}
-.axi-hub-card h2{font-size:clamp(1.2rem,2.2vw,1.7rem);margin:0;}
-.axi-hub-card p{color:var(--muted);margin:9px 0;}
-.axi-hub-card .axi-hub-status{margin:8px 0 0;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:.81rem;font-weight:650;color:var(--accent);}
+#start-project.axi-connect-section {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;}
+.axi-connect-intro{margin-top:0;padding:clamp(20px,3vw,32px);border:1px solid var(--line);}
 .contact-layout input,.contact-layout select,.contact-layout textarea{min-height:44px;max-width:100%;border-radius:8px;background:var(--bg);}
 .contact-layout label{font-weight:600;}
 .contact-layout .field{margin-bottom:18px;}
@@ -37,7 +33,7 @@ main :where(.project,.clean-card,.path,.axi-cap-card):hover{transform:translateY
 .axi-contact-qr p,.axi-tall-contact a,.axi-tall-person p,.axi-tall-foot{color:var(--muted)}
 .axi-contact-qr .axi-tall-actions .btn.primary,.axi-tall-actions .btn.primary{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 @media (max-width:850px){.axi-cap-grid{grid-template-columns:1fr 1fr}.navlinks{gap:12px;}}
-@media (max-width:680px){#start-project.axi-connect-section,.axi-cap-grid{grid-template-columns:1fr}.axi-hub-card{padding:18px}.axi-empty{margin:0;}}
+@media (max-width:680px){#start-project.axi-connect-section,.axi-cap-grid{grid-template-columns:1fr}.axi-empty{margin:0;}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}main :where(.btn,.project,.clean-card,.path,.axi-cap-card){transition:none!important;transform:none!important;animation:none!important}}
 /* No component mounts without a qualifying real, permissioned case. */
 .axi-comparison-stage {position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;}
@@ -121,9 +117,8 @@ main :where(.project,.clean-card,.path,.axi-cap-card):hover{transform:translateY
 [data-studio-view="about"] .ax-chapter-index{color:var(--accent)}
 [data-studio-view="about"] .ax-year{color:var(--accent);text-shadow:none}
 [data-studio-view="about"] .desk-side{padding:20px 0}
-[data-studio-view="contact"] #start-project.axi-connect-section{grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin:0 0 18px}
+[data-studio-view="contact"] #start-project.axi-connect-section{grid-template-columns:minmax(0,1fr);margin:0 0 18px}
 [data-studio-view="contact"] .axi-connect-intro{border-radius:8px}
-[data-studio-view="contact"] .axi-hub-card{border-radius:8px;background:var(--surface2)}
 [data-studio-view="contact"] .contact-layout .buildpanel{border-radius:8px}
 [data-studio-view="contact"] .contact-layout .buildpanel h2{letter-spacing:-.03em}
 @media(min-width:1000px){[data-studio-view="contact"] .contact-layout{gap:24px}}

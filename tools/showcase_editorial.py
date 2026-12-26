@@ -19,8 +19,6 @@ CLIENT_CASES = [{
     'screenshot': {'path':'assets/client-proof/katerina-hero.jpg','verified_actual':True,'permission':True,'width':1440,'height':649},
     'preview': {'video':'assets/client-proof/katerina-devices-preview.mp4','poster':'assets/client-proof/katerina-devices-poster.webp','verified_actual':True,'permission':True,'silent':True,'seconds':11.916667,'width':1280,'height':680}
 }]
-# Set this only after the independent Hub has a reviewed, verified HTTPS URL.
-VERIFIED_HUB_URL = None
 OLD = 'https://axilleaskakavoulas17-tech.github.io/axilleas-portfolio/'
 A = re.compile(r'<a\b[^>]*>.*?</a>', re.I | re.S)
 ARTICLE = re.compile(r'<article\b[^>]*>.*?</article>', re.I | re.S)
@@ -127,9 +125,6 @@ def body_websites():
     content=''.join(cards) or '<article class="axi-web-empty"><div class="axi-work-index"><span aria-hidden="true">—</span>'+bi('Client work','Έργα πελατών','p')+'</div><div>'+bi('No case studies published yet.','Δεν έχουν δημοσιευτεί ακόμη έργα.','h2')+bi('This portfolio features only completed client work, or an already built website with an agreed release date and permission to showcase it.','Το portfolio παρουσιάζει μόνο ολοκληρωμένα έργα πελατών ή έτοιμες ιστοσελίδες με συμφωνημένη ημερομηνία κυκλοφορίας και άδεια προβολής.','p')+link('contact.html?start=web#start-project','Discuss a website ↗','Συζήτησε μια ιστοσελίδα ↗','btn primary')+'</div></article>'
     return '<div class="wrap">'+heading('Websites','Ιστοσελίδες','Selected website work for others.','Επιλεγμένες δουλειές ιστοσελίδων για άλλους.')+'<section class="section axi-editorial-cases">'+content+'</section></div>'
 
-def body_hub():
-    return '<div class="wrap">'+heading('AXI Web Hub','AXI Web Hub','A separate home for my own free websites and online tools.','Ξεχωριστός κατάλογος για τις δικές μου δωρεάν ιστοσελίδες και online εργαλεία.')+'<section class="section"><article class="buildpanel axi-empty">'+bi('Coming soon','Σύντομα','p','eyebrow')+bi('The independent directory is not published yet.','Ο ανεξάρτητος κατάλογος δεν έχει δημοσιευτεί ακόμη.','h2')+bi('The verified address will be added when it is available.','Η επιβεβαιωμένη διεύθυνση θα προστεθεί όταν είναι διαθέσιμη.','p')+link('index.html','Back to portfolio','Επιστροφή στο portfolio')+'</article></section></div>'
-
 def template(source,view,en,el,desc):
     source=re.sub(r'<title\b[^>]*>.*?</title>',bi(en,el,'title'),source,count=1,flags=re.S)
     source=re.sub(r'<meta\b(?=[^>]*(?:name="description"|property="og:description"|name="twitter:description"))[^>]*>',lambda m:re.sub(r'content="[^"]*"',lambda _:'content="'+html.escape(desc,quote=True)+'"',m[0]),source)
@@ -189,17 +184,10 @@ def transform(source,view):
         source=source.replace('</main>','<div class="wrap axi-editorial-secondary">'+link('hardware.html','Completed hardware ↗','Ολοκληρωμένο hardware ↗')+link('explore.html','Explore the library ↗','Εξερεύνηση βιβλιοθήκης ↗')+'</div></main>',1)
     elif view=='contact':
         source=contact(source)
-        hub_status=bi('Coming soon','Σύντομα','p','axi-hub-status')
-        if VERIFIED_HUB_URL is not None:
-            if not isinstance(VERIFIED_HUB_URL,str) or urlparse(VERIFIED_HUB_URL).scheme!='https' or not urlparse(VERIFIED_HUB_URL).hostname:raise ValueError('Hub requires reviewed HTTPS address')
-            hub_status='<a class="btn secondary" target="_blank" rel="noopener noreferrer" href="'+html.escape(VERIFIED_HUB_URL,quote=True)+'">'+bi('Open AXI Web Hub ↗','Άνοιγμα AXI Web Hub ↗')+'</a>'
-        card='<aside class="axi-hub-card" aria-label="AXI Web Hub">'+bi('AXI Web Hub','AXI Web Hub','h2')+bi('Explore my free websites and online tools.','Εξερεύνησε τις δωρεάν ιστοσελίδες και online εργαλεία μου.','p')+hub_status+'</aside>'
-        source=source.replace('</div></section><section class="section contact-layout"','</div>'+card+'</section><section class="section contact-layout"',1)
     elif view=='software':
         source=main(source,'<div class="wrap">'+heading('Apps','Εφαρμογές','The application showcase has moved.','Η παρουσίαση εφαρμογών μεταφέρθηκε.')+'<div class="buildpanel">'+link('apps.html','Open Apps','Άνοιγμα εφαρμογών','btn primary')+'</div></div>')
         source=source.replace('</head>','<meta name="robots" content="noindex,follow"></head>',1)
     elif view=='websites':source=main(source,body_websites())
-    elif view=='web-hub':source=main(source,body_hub())
     public_copy=[
         ('Completed (owner confirmed)','Completed','Ολοκληρωμένο'),
         ('Completed applications, with accurate descriptions and redacted demonstrations where appropriate.','Applications and tools for everyday workflows.','Εφαρμογές και εργαλεία για καθημερινές εργασίες.'),
