@@ -16,3 +16,12 @@ test('decoration is pointer transparent and reduced-motion safe',()=>{
  assert.match(css,/\.axi-winter-snow\{[^}]*pointer-events:none/);
  assert.match(css,/prefers-reduced-motion:reduce[^}]*display:none/);
 });
+test('only the free tail sways and reduced motion keeps it static',()=>{
+ const css=readFileSync(new URL('../assets/seasonal/winter.css',import.meta.url),'utf8');
+ const js=readFileSync(new URL('../assets/seasonal/winter.js',import.meta.url),'utf8');
+ assert.match(css,/\.axi-winter-hat \.axi-winter-tail\{[^}]*animation:axi-winter-breeze/);
+ assert.doesNotMatch(css,/\.axi-winter-hat\{[^}]*animation:/);
+ assert.match(css,/prefers-reduced-motion:reduce.*\.axi-winter-tail\{animation:none!important;transform:none!important/);
+ assert.match(js,/\['tail','winter-tail\.svg'\],\['crown','winter-hat\.svg'\]/);
+ for(const file of ['winter-tail.svg','winter-hat.svg']) assert.match(readFileSync(new URL('../assets/seasonal/'+file,import.meta.url),'utf8'),/viewBox="0 0 400 250"/);
+});

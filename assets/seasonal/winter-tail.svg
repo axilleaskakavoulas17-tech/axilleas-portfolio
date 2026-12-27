@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" fill="none">
+ <defs>
+  <linearGradient id="tail" x1="223" y1="38" x2="352" y2="162" gradientUnits="userSpaceOnUse"><stop stop-color="#ba2638"/><stop offset=".28" stop-color="#d23a43"/><stop offset=".63" stop-color="#9d172c"/><stop offset="1" stop-color="#4f0e1b"/></linearGradient>
+  <radialGradient id="pom" cx=".3" cy=".22" r=".82"><stop stop-color="#fffefa"/><stop offset=".4" stop-color="#efede5"/><stop offset=".72" stop-color="#cccac3"/><stop offset="1" stop-color="#96948d"/></radialGradient>
+  <filter id="nap" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="41" result="grain"/><feColorMatrix in="grain" type="saturate" values="0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="soft-light"/></filter>
+  <path id="fabric" d="M220 33C261 33 287 49 306 77C324 106 328 118 347 129L327 150C298 141 286 114 266 94C250 81 233 83 217 79Z"/>
+  <path id="ball" d="M327 132Q335 126 343 128Q353 122 360 131Q370 131 374 142Q383 150 377 159Q380 171 369 176Q363 185 351 182Q341 187 333 179Q321 180 317 169Q309 159 316 150Q315 139 327 132Z"/>
+ </defs>
+ <use href="#fabric" fill="url(#tail)"/>
+ <use href="#fabric" fill="url(#tail)" opacity=".18" filter="url(#nap)"/>
+ <path d="M259 45C289 52 306 81 316 103C299 86 283 80 273 78C263 64 253 54 243 49Z" fill="#ff8b7b" opacity=".19"/>
+ <path d="M263 89C290 99 297 122 333 138" stroke="#54101b" stroke-opacity=".48" stroke-width="3" stroke-linecap="round"/>
+ <use href="#ball" fill="url(#pom)"/>
+ <use href="#ball" fill="url(#pom)" filter="url(#nap)" opacity=".24"/>
+ <g stroke="#fffefa" stroke-opacity=".55" stroke-width="1.7" stroke-linecap="round"><path d="M329 140l5-6m7 5 1-7m8 8 5-7m7 12 4-3m-44 12 6-6m7 13 3-7m9 6 4-8m9 10 5-7m-39 17 4-5m10 6 4-6m8 5 4-6m10 2 3-6"/></g>
+</svg>

@@ -16,7 +16,13 @@ if(typeof document!=='undefined'){
     function refresh(){
       clearTimeout(timer);
       if(!winterActive()){remove();return;}
-      if(!hat){hat=document.createElement('img');hat.className='axi-winter-hat';hat.src='/assets/seasonal/winter-hat.svg';hat.alt='';hat.setAttribute('aria-hidden','true');hat.decoding='async';avatar.append(hat);}
+      if(!hat){
+        hat=document.createElement('span');hat.className='axi-winter-hat';hat.setAttribute('aria-hidden','true');
+        for(const [part,file] of [['tail','winter-tail.svg'],['crown','winter-hat.svg']]){
+          const image=document.createElement('img');image.className='axi-winter-'+part;image.src='/assets/seasonal/'+file+'?v=2';image.alt='';image.decoding='async';hat.append(image);
+        }
+        avatar.append(hat);
+      }
       if(reduce.matches){snow?.remove();snow=null;}
       else if(!snow){
         snow=document.createElement('div');snow.className='axi-winter-snow';snow.setAttribute('aria-hidden','true');
