@@ -26,8 +26,16 @@ if(typeof document!=='undefined'){
       if(reduce.matches){snow?.remove();snow=null;}
       else if(!snow){
         snow=document.createElement('div');snow.className='axi-winter-snow';snow.setAttribute('aria-hidden','true');
-        for(let i=0;i<11;i++){const flake=document.createElement('i');flake.style.setProperty('--x',((i*37+9)%97)+'%');flake.style.setProperty('--size',(2+i%3)+'px');flake.style.setProperty('--duration',(12+i%5*2)+'s');flake.style.setProperty('--delay',(-i*1.7)+'s');snow.append(flake);}
-        hero.append(snow);
+        for(let i=0;i<40;i++){
+          const flake=document.createElement('i'),duration=12+(i%7)*1.7;
+          flake.style.setProperty('--x',((i*37+9)%99)+'%');
+          flake.style.setProperty('--size',(2+i%4)+'px');
+          flake.style.setProperty('--duration',duration+'s');
+          flake.style.setProperty('--delay',(-duration*((i*61+13)%101)/101)+'s');
+          flake.style.setProperty('--drift',((i%5)-2)*13+'px');
+          snow.append(flake);
+        }
+        document.body.append(snow);
       }
       timer=setTimeout(refresh,15000);
     }

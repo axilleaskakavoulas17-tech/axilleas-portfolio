@@ -25,3 +25,12 @@ test('only the free tail sways and reduced motion keeps it static',()=>{
  assert.match(js,/\['tail','winter-tail\.webp'\],\['crown','winter-hat\.webp'\]/);
  for(const file of ["winter-tail.webp","winter-hat.webp"]) assert.equal(readFileSync(new URL("../assets/seasonal/"+file,import.meta.url)).toString("ascii",8,12),"WEBP");
 });
+test('snow is denser across the viewport, capped on small screens',()=>{
+ const css=readFileSync(new URL('../assets/seasonal/winter.css',import.meta.url),'utf8');
+ const js=readFileSync(new URL('../assets/seasonal/winter.js',import.meta.url),'utf8');
+ assert.match(js,/for\(let i=0;i<40;i\+\+\)/);
+ assert.match(js,/document\.body\.append\(snow\)/);
+ assert.match(css,/\.axi-winter-snow\{position:fixed;inset:0;overflow:hidden;pointer-events:none/);
+ assert.match(css,/100dvh \+ 16px/);
+ assert.match(css,/max-width:700px\)\{\.axi-winter-snow>i:nth-child\(n\+25\)\{display:none/);
+});

@@ -3,8 +3,9 @@
 .axi-winter-hat>img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none}
 .axi-winter-hat .axi-winter-tail{transform-origin:60% 19%;animation:axi-winter-breeze 6.8s ease-in-out infinite!important;will-change:transform}
 @keyframes axi-winter-breeze{0%,100%{transform:rotate(0deg)}20%{transform:rotate(-2.4deg)}43%{transform:rotate(2.6deg)}65%{transform:rotate(-1.5deg)}82%{transform:rotate(1.7deg)}}
-.axi-winter-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;opacity:.42}
+.axi-winter-snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;opacity:.66}
 .axi-winter-snow>i{position:absolute;top:-8px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#fff;box-shadow:0 0 4px #e6f4ff99;animation:axi-winter-fall var(--duration) linear var(--delay) infinite!important;will-change:transform}
-@keyframes axi-winter-fall{0%{transform:translate(0,-12px);opacity:0}12%{opacity:.6}85%{opacity:.5}100%{transform:translate(22px,620px);opacity:0}}
+@keyframes axi-winter-fall{0%{transform:translate(0,-12px);opacity:0}12%{opacity:.85}85%{opacity:.68}100%{transform:translate(var(--drift),calc(100vh + 16px));transform:translate(var(--drift),calc(100dvh + 16px));opacity:0}}
 html[data-theme="light"] .axi-winter-snow>i{background:#a9bacb;box-shadow:none}
+@media(max-width:700px){.axi-winter-snow>i:nth-child(n+25){display:none}}
 @media(prefers-reduced-motion:reduce){.axi-winter-snow{display:none!important}.axi-winter-snow>i{animation:none!important}.axi-winter-hat .axi-winter-tail{animation:none!important;transform:none!important}}
