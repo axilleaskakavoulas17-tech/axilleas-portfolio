@@ -18,8 +18,8 @@ if(typeof document!=='undefined'){
       if(!winterActive()){remove();return;}
       if(!hat){
         hat=document.createElement('span');hat.className='axi-winter-hat';hat.setAttribute('aria-hidden','true');
-        for(const [part,file] of [['tail','winter-tail.svg'],['crown','winter-hat.svg']]){
-          const image=document.createElement('img');image.className='axi-winter-'+part;image.src='/assets/seasonal/'+file+'?v=2';image.alt='';image.decoding='async';hat.append(image);
+        for(const [part,file] of [['tail','winter-tail.webp'],['crown','winter-hat.webp']]){
+          const image=document.createElement('img');image.className='axi-winter-'+part;image.src='/assets/seasonal/'+file+'?v=3';image.alt='';image.decoding='async';hat.append(image);
         }
         avatar.append(hat);
       }

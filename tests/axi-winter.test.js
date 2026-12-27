@@ -22,6 +22,6 @@ test('only the free tail sways and reduced motion keeps it static',()=>{
  assert.match(css,/\.axi-winter-hat \.axi-winter-tail\{[^}]*animation:axi-winter-breeze/);
  assert.doesNotMatch(css,/\.axi-winter-hat\{[^}]*animation:/);
  assert.match(css,/prefers-reduced-motion:reduce.*\.axi-winter-tail\{animation:none!important;transform:none!important/);
- assert.match(js,/\['tail','winter-tail\.svg'\],\['crown','winter-hat\.svg'\]/);
- for(const file of ['winter-tail.svg','winter-hat.svg']) assert.match(readFileSync(new URL('../assets/seasonal/'+file,import.meta.url),'utf8'),/viewBox="0 0 400 250"/);
+ assert.match(js,/\['tail','winter-tail\.webp'\],\['crown','winter-hat\.webp'\]/);
+ for(const file of ["winter-tail.webp","winter-hat.webp"]) assert.equal(readFileSync(new URL("../assets/seasonal/"+file,import.meta.url)).toString("ascii",8,12),"WEBP");
 });
