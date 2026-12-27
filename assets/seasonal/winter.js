@@ -1,10 +1,11 @@
 /** Ephemeral decoration in Athens civil time, not a feature flag or stored preference. */
+const WINTER_END_MS=Date.parse('2027-01-10T00:00:00+02:00'); // midnight in Europe/Athens
 export function winterActive(now = new Date()) {
   const values = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
     timeZone:'Europe/Athens',year:'numeric',month:'2-digit',day:'2-digit'
   }).formatToParts(now).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
   const day = values.year+values.month+values.day;
-  return day >= '20261227' && day <= '20270106';
+  return day >= '20261227' && now.getTime() < WINTER_END_MS;
 }
 if(typeof document!=='undefined'){
   const hero=document.querySelector('.hero.axi-home-cinema');
@@ -42,7 +43,7 @@ if(typeof document!=='undefined'){
         }
         document.body.append(snow);
       }
-      timer=setTimeout(refresh,15000);
+      timer=setTimeout(refresh,Math.min(15000,Math.max(1,WINTER_END_MS-Date.now())));
     }
     refresh();addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',refresh);reduce.addEventListener?.('change',refresh);
   }

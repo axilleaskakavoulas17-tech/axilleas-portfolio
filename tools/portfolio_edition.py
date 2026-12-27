@@ -114,7 +114,7 @@ def edition(root):
         metadata='<meta name="axi-description-el" content="'+escape(DESC[name])+'"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="el_GR">'
         css='<link rel="stylesheet" href="/assets/edition.css">'
         if name=='index':css+='<link rel="preload" href="/assets/type/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>'
-        if name in ('index','about'):css+='<link rel="stylesheet" href="/assets/seasonal/winter.css?v=5"><script type="module" src="/assets/seasonal/winter.js?v=5"></script>'
+        if name in ('index','about'):css+='<link rel="stylesheet" href="/assets/seasonal/winter.css?v=5"><script type="module" src="/assets/seasonal/winter.js?v=6"></script>'
         s=s.replace('</head>',metadata+css+'</head>',1).replace('</body>','<script defer src="/assets/edition.js"></script></body>',1)
         p.write_text(s,encoding='utf-8')
         count+=1
