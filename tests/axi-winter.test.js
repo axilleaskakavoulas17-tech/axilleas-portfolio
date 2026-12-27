@@ -18,33 +18,36 @@ test('decoration is pointer transparent and reduced-motion safe',()=>{
  assert.match(css,/\.axi-winter-snow\{[^}]*pointer-events:none/);
  assert.match(css,/prefers-reduced-motion:reduce[^}]*display:none/);
 });
-test('only the free tail sways and reduced motion keeps it static',()=>{
+test('cloth moves without moving the portrait or creating a cursor listener',()=>{
  const css=readFileSync(new URL('../assets/seasonal/winter.css',import.meta.url),'utf8');
  const js=readFileSync(new URL('../assets/seasonal/winter.js',import.meta.url),'utf8');
  assert.match(css,/\.axi-winter-hat \.axi-winter-tail\{[^}]*animation:axi-winter-breeze/);
+ assert.match(css,/\.axi-winter-hat:hover \.axi-winter-tail\{rotate:/);
  assert.doesNotMatch(css,/\.axi-winter-hat\{[^}]*animation:/);
- assert.match(css,/prefers-reduced-motion:reduce.*\.axi-winter-tail\{animation:none!important;transform:none!important/);
- assert.match(js,/\['tail','winter-tail\.webp'\],\['crown','winter-hat\.webp'\]/);
+ assert.match(css,/prefers-reduced-motion:reduce[\s\S]+\.axi-winter-crown\{animation:none!important;transform:none!important/);
+ assert.doesNotMatch(js,/pointermove|mousemove|touchmove|localStorage|sessionStorage|setInterval|requestAnimationFrame|fetch\(|sendBeacon/);
  for(const file of ["winter-tail.webp","winter-hat.webp"]) assert.equal(readFileSync(new URL("../assets/seasonal/"+file,import.meta.url)).toString("ascii",8,12),"WEBP");
 });
-test('snow is denser across the viewport, capped on small screens',()=>{
+test('bounded densities and a real mouse click, with no scroll or synthetic action',()=>{
  const css=readFileSync(new URL('../assets/seasonal/winter.css',import.meta.url),'utf8');
  const js=readFileSync(new URL('../assets/seasonal/winter.js',import.meta.url),'utf8');
- assert.match(js,/for\(let i=0;i<40;i\+\+\)/);
+ assert.match(js,/small\.matches \? 10 : 18/);
+ assert.match(js,/pending\.size >= 3/);
+ assert.match(js,/!event\.isTrusted/);
+ assert.match(js,/event\.pointerType !== 'mouse'/);
+ assert.match(js,/reduce\.addEventListener\('change'/);
  assert.match(js,/document\.body\.append\(snow\)/);
  assert.match(css,/\.axi-winter-snow\{position:fixed;inset:0;overflow:hidden;pointer-events:none/);
- assert.match(css,/100dvh \+ 16px/);
- assert.match(css,/max-width:700px\)\{\.axi-winter-snow>i:nth-child\(n\+25\)\{display:none/);
+ assert.match(css,/\.axi-bank,[\s\S]*?pointer-events:none/);
 });
-test('About portrait is seasonal, uses the original photo and has no edited label',()=>{
+test('About uses the existing photo only, decorates the figure and removes the decoration',()=>{
  const html=readFileSync(new URL('../about.html',import.meta.url),'utf8');
  const css=readFileSync(new URL('../assets/seasonal/winter.css',import.meta.url),'utf8');
  const js=readFileSync(new URL('../assets/seasonal/winter.js',import.meta.url),'utf8');
  assert.doesNotMatch(html,/Edited portrait|Επεξεργασμένο πορτρέτο/);
  assert.match(html,/<figure class="portrait"><img alt="Studio-style portrait of Axilleas"[^>]+src="assets\/portrait.webp"/);
- assert.match(js,/portraitTarget\?\.classList\.remove\('axi-winter-portrait'\)/);
- assert.match(js,/if\(target===portraitTarget\)target\.classList\.add\('axi-winter-portrait'\)/);
- assert.match(js,/if\(reduce\.matches \|\| !hero \|\| !avatar\)/);
+ assert.match(js,/portrait\?\.classList\.remove\('axi-winter-portrait'\)/);
+ assert.match(js,/target === portrait\) target\.classList\.add\('axi-winter-portrait'\)/);
  assert.match(css,/\.axi-winter-portrait \.axi-winter-hat\{top:0;left:24%;width:67%;aspect-ratio:2\/1\}/);
  assert.match(css,/max-width:700px\)\{\.axi-winter-portrait>img\{object-position:center 20%\}/);
 });
