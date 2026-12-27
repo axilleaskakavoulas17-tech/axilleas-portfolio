@@ -34,3 +34,15 @@ test('snow is denser across the viewport, capped on small screens',()=>{
  assert.match(css,/100dvh \+ 16px/);
  assert.match(css,/max-width:700px\)\{\.axi-winter-snow>i:nth-child\(n\+25\)\{display:none/);
 });
+test('About portrait is seasonal, uses the original photo and has no edited label',()=>{
+ const html=readFileSync(new URL('../about.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../assets/seasonal/winter.css',import.meta.url),'utf8');
+ const js=readFileSync(new URL('../assets/seasonal/winter.js',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/Edited portrait|Επεξεργασμένο πορτρέτο/);
+ assert.match(html,/<figure class="portrait"><img alt="Studio-style portrait of Axilleas"[^>]+src="assets\/portrait.webp"/);
+ assert.match(js,/portraitTarget\?\.classList\.remove\('axi-winter-portrait'\)/);
+ assert.match(js,/if\(target===portraitTarget\)target\.classList\.add\('axi-winter-portrait'\)/);
+ assert.match(js,/if\(reduce\.matches \|\| !hero \|\| !avatar\)/);
+ assert.match(css,/\.axi-winter-portrait \.axi-winter-hat\{top:0;left:24%;width:67%;aspect-ratio:2\/1\}/);
+ assert.match(css,/max-width:700px\)\{\.axi-winter-portrait>img\{object-position:center 20%\}/);
+});

@@ -9,3 +9,10 @@
 html[data-theme="light"] .axi-winter-snow>i{background:#a9bacb;box-shadow:none}
 @media(max-width:700px){.axi-winter-snow>i:nth-child(n+25){display:none}}
 @media(prefers-reduced-motion:reduce){.axi-winter-snow{display:none!important}.axi-winter-snow>i{animation:none!important}.axi-winter-hat .axi-winter-tail{animation:none!important;transform:none!important}}
+
+/* About uses a differently cropped photograph. Fit only the existing portrait, not replacement media. */
+.axi-winter-portrait .axi-winter-hat{top:0;left:24%;width:67%;aspect-ratio:2/1}
+.axi-winter-portrait>img,.axi-winter-portrait:hover>img,.axi-winter-portrait:hover .axi-winter-hat>.axi-winter-crown{transform:none!important}
+.axi-winter-portrait .axi-winter-hat>img{aspect-ratio:auto;object-fit:fill;object-position:center}
+.axi-winter-portrait .axi-winter-hat .axi-winter-tail{transform-origin:60% 19%}
+@media(max-width:700px){.axi-winter-portrait>img{object-position:center 20%}}

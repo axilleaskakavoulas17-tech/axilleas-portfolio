@@ -9,10 +9,14 @@ export function winterActive(now = new Date()) {
 if(typeof document!=='undefined'){
   const hero=document.querySelector('.hero.axi-home-cinema');
   const avatar=document.querySelector('#axi-avatar');
-  if(hero && avatar){
+  const portrait=document.querySelector('.axi-about-intro figure.portrait');
+  const portraitPhoto=portrait?.querySelector(':scope > img');
+  const portraitTarget=portraitPhoto && /(?:^|\/)portrait\.webp(?:\?.*)?$/.test(portraitPhoto.getAttribute('src')||'') ? portrait : null;
+  const target=avatar || portraitTarget;
+  if(target){
     let hat,snow,timer;
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    function remove(){hat?.remove();snow?.remove();hat=snow=null;}
+    function remove(){hat?.remove();snow?.remove();portraitTarget?.classList.remove('axi-winter-portrait');hat=snow=null;}
     function refresh(){
       clearTimeout(timer);
       if(!winterActive()){remove();return;}
@@ -21,9 +25,10 @@ if(typeof document!=='undefined'){
         for(const [part,file] of [['tail','winter-tail.webp'],['crown','winter-hat.webp']]){
           const image=document.createElement('img');image.className='axi-winter-'+part;image.src='/assets/seasonal/'+file+'?v=3';image.alt='';image.decoding='async';hat.append(image);
         }
-        avatar.append(hat);
+        if(target===portraitTarget)target.classList.add('axi-winter-portrait');
+        target.append(hat);
       }
-      if(reduce.matches){snow?.remove();snow=null;}
+      if(reduce.matches || !hero || !avatar){snow?.remove();snow=null;}
       else if(!snow){
         snow=document.createElement('div');snow.className='axi-winter-snow';snow.setAttribute('aria-hidden','true');
         for(let i=0;i<40;i++){
