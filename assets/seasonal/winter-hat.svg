@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" fill="none">
+ <defs>
+  <linearGradient id="red" x1="74" y1="14" x2="263" y2="214" gradientUnits="userSpaceOnUse"><stop stop-color="#f2565e"/><stop offset=".43" stop-color="#c92940"/><stop offset="1" stop-color="#85162e"/></linearGradient>
+  <linearGradient id="fur" x1="0" y1="174" x2="0" y2="248" gradientUnits="userSpaceOnUse"><stop stop-color="#fffdf8"/><stop offset=".7" stop-color="#eae9e5"/><stop offset="1" stop-color="#c7c9c7"/></linearGradient>
+ </defs>
+ <path d="M37 196C48 95 112 31 182 24c65-6 125 23 163 78l-22 26-51-45c27 44 31 81 37 118z" fill="#6c1028" opacity=".35"/>
+ <path d="M32 188C48 84 110 21 183 15c67-5 129 25 165 83l-25 28-61-49c28 45 39 85 43 112z" fill="url(#red)" stroke="#a01a33" stroke-width="2.5" stroke-linejoin="round"/>
+ <path d="M90 88c21-32 58-55 94-60M262 77c-12-17-21-26-35-36" stroke="#ff9899" stroke-opacity=".48" stroke-width="7" stroke-linecap="round"/>
+ <path d="M319 94c15-10 33-4 42 10 10-1 22 7 25 18 2 12-4 22-14 27-4 12-19 18-31 13-13 3-27-5-30-17-11-8-13-22-6-33 2-9 7-14 14-18z" fill="url(#fur)" stroke="#d7d8d5" stroke-width="2"/>
+ <path d="M32 185c63-12 169-12 269-5 15 1 27 9 28 24l-4 15c-2 12-12 19-25 18-101-8-191-7-269 4-15 2-28-7-29-21l1-12c0-12 12-21 29-23z" fill="url(#fur)" stroke="#d6d8d3" stroke-width="2"/>
+ <path d="M19 205c91-13 185-12 284-4" stroke="#fff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
+</svg>
