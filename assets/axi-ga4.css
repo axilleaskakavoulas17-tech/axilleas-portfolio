@@ -1,0 +1,15 @@
+/* Compact bilingual consent panel, separate from the site's essential preferences. */
+.axi-ga-consent[hidden]{display:none!important}
+.axi-ga-consent{position:fixed;z-index:1000;inset:auto 16px 16px auto;width:min(490px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:1px solid var(--line,#4b5155);border-radius:12px;background:var(--surface,#182129);color:var(--ink,#f3f5f4);box-shadow:0 12px 50px #0005;font-size:.94rem;line-height:1.55}
+.axi-ga-consent h2{margin:0 0 6px;font-size:1.25rem;line-height:1.2}
+.axi-ga-consent p{margin:0 0 9px;color:inherit;font-size:.94rem}
+.axi-ga-consent a,.axi-ga-settings{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.axi-ga-option{display:flex;align-items:flex-start;gap:10px;margin:12px 0;cursor:pointer}
+.axi-ga-option input{width:20px;height:20px;flex-shrink:0;accent-color:var(--accent,#dab58e);margin:2px 0 0}
+.axi-ga-actions{display:flex;gap:8px;flex-wrap:wrap}
+.axi-ga-actions button{flex:1 1 125px;min-height:44px;background:var(--surface2,#202a32);border:1px solid var(--line,#77818a);border-radius:6px;color:inherit;padding:8px 10px;font:inherit;cursor:pointer}
+.axi-ga-actions button:disabled{opacity:.55;cursor:not-allowed}
+.axi-ga-actions button:focus-visible,.axi-ga-settings:focus-visible,.axi-ga-option input:focus-visible,.axi-ga-consent a:focus-visible{outline:2px solid var(--accent,#dab58e);outline-offset:3px}
+.axi-ga-settings{border:0;background:none;font:inherit;padding:0;cursor:pointer;text-align:left}
+.axi-ga-consent .axi-ga-notice:empty{display:none}
+@media(max-width:480px){.axi-ga-consent{inset:auto 8px max(8px,env(safe-area-inset-bottom)) 8px;width:auto;max-height:calc(100dvh - 16px);padding:16px}.axi-ga-actions button{flex-basis:100%}}

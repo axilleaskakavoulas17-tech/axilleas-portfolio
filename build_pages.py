@@ -86,4 +86,6 @@ print("Portfolio polish:", polish(OUT))
 print("Portfolio edition:", edition(OUT))
 from tools.media_catalog import stage_media
 print('Public media files:', stage_media(OUT))
+from tools.ga4_consent import stage_ga4
+print('Optional analytics pages:', stage_ga4(OUT))
 print('Public build ready in dist. Internal source and the ZIP are excluded.')
