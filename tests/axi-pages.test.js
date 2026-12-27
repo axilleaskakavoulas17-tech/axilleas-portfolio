@@ -47,7 +47,7 @@ test('rewriter uses plain text, fixed selectors and SEO attributes',()=>{
  class Fake{constructor(){this.handlers=[];}on(s,h){this.handlers.push([s,h]);return this;}transform(){return this.handlers;}}
  const malicious='<script>alert(1)</script>',handlers=rewritePage(null,[{field_key:key,en:malicious,el:'Ελληνικά'},{field_key:'seo-title',en:'Title',el:'Τίτλος'},{field_key:'seo-description',en:'Meta',el:'Περιγραφή'},{field_key:'bad"]',en:'x',el:'y'}],Fake);
  const calls=[];handlers.find(([s])=>s.includes(key))[1].element({setAttribute:(...a)=>calls.push(a),setInnerContent:(...a)=>calls.push(a)});
- assert.deepEqual(calls.at(-1),[malicious]);assert.ok(handlers.some(([s])=>s==='meta[property="og:title"]'));assert.ok(!handlers.some(([s])=>s.includes('bad')));
+ assert.deepEqual(calls.at(-1),[malicious]);assert.ok(handlers.some(([s])=>s==='meta[property="og:title"]'));assert.ok(handlers.some(([s])=>s==='meta[name="axi-description-el"]'));assert.ok(!handlers.some(([s])=>s.includes('bad')));
 });
 function req(action,origin='https://axilleas.pages.dev',cookie=''){return new Request('https://axilleas.pages.dev/api/admin',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({action})});}
 test('page endpoints reject anonymous and cross-origin requests',async()=>{

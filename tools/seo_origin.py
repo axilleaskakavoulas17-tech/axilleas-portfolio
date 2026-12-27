@@ -1,5 +1,7 @@
 """Normalize metadata in the Cloudflare build, leaving the repository source intact."""
 import re
+import base64
+import hashlib
 from pathlib import Path
 from html import escape
 from html.parser import HTMLParser
@@ -63,12 +65,20 @@ def complete_social(head):
                     for k, v in values.items() if k not in p.meta)
     return re.sub(r'</head\s*>', lambda m: added + m.group(0), head, count=1, flags=re.I)
 
+def schema_csp(head):
+    # Origin normalization changes the exact serialized JSON-LD. Preserve the
+    # script allowlist and add only its final digest, never an unsafe-inline rule.
+    schemas=re.findall(r'<script\b[^>]*type="application/ld\+json"[^>]*>(.*?)</script>',head,re.S|re.I)
+    if not schemas:return head
+    hashes=["'sha256-"+base64.b64encode(hashlib.sha256(body.encode()).digest()).decode('ascii')+"'" for body in schemas]
+    return re.sub(r'(script-src[^;]*)(;)',lambda m:m[1]+''.join(' '+x for x in hashes if x not in m[1])+m[2],head,count=1)
+
 def stage_seo(root):
     root = Path(root)
     count = 0
     for p in [*root.glob('*.html'), *root.glob('projects/*.html')]:
         text = p.read_text(encoding='utf-8')
-        result = re.sub(r'<head\b[^>]*>[\s\S]*?</head\s*>', lambda m: complete_social(normalize(m.group(0))), text, count=1, flags=re.I)
+        result = re.sub(r'<head\b[^>]*>[\s\S]*?</head\s*>', lambda m: schema_csp(complete_social(normalize(m.group(0)))), text, count=1, flags=re.I)
         if result != text:
             p.write_text(result, encoding='utf-8')
             count += 1

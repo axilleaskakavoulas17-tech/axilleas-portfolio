@@ -1,0 +1,55 @@
+/* Public project examples extend the established dark and light palettes. */
+.pf-featured.grid,#work-grid:not(.is-list),.clean-grid.pf-gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.pf-featured .project,.pf-gallery-grid .clean-card,#work-grid .clean-card{min-width:0}
+.pf-featured .art,.pf-gallery-grid img,.pf-client>img{background:var(--surface2)}
+.pf-featured .pf-client .art img,.pf-client>img,.pf-gallery-grid img{display:block;width:100%;height:100%;object-fit:cover}
+.pf-featured .cardbody{display:flex;flex-direction:column;flex:1}
+.pf-featured .cardbody h3,#work-grid h2,.pf-gallery-grid h2{overflow-wrap:anywhere;line-height:1.16;text-wrap:balance}
+.pf-featured .cardbody p{margin:0 0 1.15rem}
+.pf-featured .cardbody .tags{margin-top:auto}
+.pf-featured .cardbottom{margin-top:18px}
+.pf-gallery-grid img,.pf-client.explorer-entry>img{aspect-ratio:16/10;height:auto}
+.pf-gallery-grid .clean-card{display:flex;flex-direction:column}
+#work-grid .explorer-entry[hidden],.pf-draft[hidden],.pf-lab[hidden],.pf-draft button[hidden]{display:none!important}
+.pf-lab{container-type:inline-size}
+.pf-title{max-width:49rem;margin-bottom:26px}
+.pf-lab .pf-title h2,.pf-next h2,.pf-cta h2{font-size:clamp(1.7rem,3.8vw,3rem);line-height:1.1;letter-spacing:-.04em;margin:.45em 0;overflow-wrap:anywhere;text-wrap:balance}
+.pf-title p,#pf-case,#pf-mail{color:var(--muted);max-width:66ch;line-height:1.62}
+.pf-kicker{color:var(--accent);font:600 .76rem/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.pf-console{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.pf-controls,.pf-reading{min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1.3rem;padding:clamp(1.1rem,3.4vw,2.7rem)}
+.pf-controls p{margin:0}
+.pf-controls label{font-weight:600;display:grid;grid-template-columns:1fr auto;width:100%;gap:8px;align-items:center;font-size:.95rem}
+.pf-controls select,.pf-controls input{grid-column:1/-1;width:100%;min-width:0;font:inherit;font-size:1rem}
+.pf-controls select{appearance:auto;padding:.75em 1em;color:var(--ink);border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.pf-controls output{color:var(--accent);font:600 .9rem var(--mono)}
+.pf-controls input[type=range]{accent-color:var(--accent);cursor:pointer;margin:0;height:30px}
+.pf-reading{background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 80%),var(--surface2);border-inline-start:1px solid var(--line)}
+#pf-output{display:grid;gap:6px;max-width:100%}
+#pf-output strong{line-height:1.05;font-size:clamp(2rem,4.7vw,3.9rem);color:var(--accent);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+#pf-output span{font-size:1.12rem;font-weight:600}
+#pf-output small{font-size:.92rem;color:var(--muted);line-height:1.45}
+.pf-switch,.pf-next>div{display:flex;flex-wrap:wrap;gap:10px}
+.pf-switch button:disabled{opacity:.52;cursor:default;transform:none!important}
+.pf-switch .btn:not(:disabled){background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.pf-nodes{width:100%;display:flex;align-items:center}
+.pf-nodes span{display:grid;place-items:center;min-height:54px;padding:12px 16px;border:1px solid var(--accent);border-radius:12px;color:var(--accent);font:600 1rem var(--mono);background:var(--bg)}
+.pf-nodes i{flex:1;height:1px;background:var(--accent)}
+[data-step="1"] .pf-nodes span:nth-child(3){border-color:currentColor;color:#db784b}
+[data-step="1"] .pf-nodes i{background:transparent;border-top:1px dashed var(--muted)}
+[data-step="2"] .pf-nodes i:last-of-type{height:2px;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 12px)}
+.pf-cta,.pf-next{display:flex;gap:22px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:clamp(32px,5vw,68px);padding-top:32px;border-top:1px solid var(--line)}
+.pf-cta h2,.pf-next h2{margin:0}
+.pf-draft{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px 14px;background:var(--surface2);border-radius:12px;flex-wrap:wrap;font-size:.88rem;color:var(--ink)}
+.pf-draft button{color:var(--accent);background:none;border:0;text-decoration:underline;text-underline-offset:4px;padding:.65rem 0;cursor:pointer;font:inherit;min-height:44px}
+#contactForm .pf-disclosure{font-size:.84rem;margin:6px 0 0;line-height:1.45;color:var(--muted)}
+#contactForm .btn,.pf-copy-page,.pf-console .btn{white-space:normal;height:auto;min-height:44px;line-height:1.3;text-align:center}
+.pf-console :focus-visible,.pf-cta :focus-visible,.pf-draft button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media(min-width:761px) and (max-width:1040px){
+  .pf-featured.grid,#work-grid:not(.is-list),.clean-grid.pf-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf-featured .pf-client,#work-grid .pf-client,.pf-gallery-grid a:first-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+  .pf-featured .pf-client .art,.pf-gallery-grid a:first-child img,#work-grid .pf-client img{height:100%}
+}
+@media(max-width:800px){.pf-console{grid-template-columns:1fr}.pf-reading{border-inline-start:none;border-top:1px solid var(--line)}.pf-nodes span{padding:10px 12px;font-size:.87rem}}
+@media(max-width:760px){.pf-featured.grid,#work-grid:not(.is-list),.clean-grid.pf-gallery-grid{grid-template-columns:minmax(0,1fr)}.pf-console .btn{padding:12px 15px}.pf-nodes span{padding:8px}.pf-cta .btn{width:100%}.pf-console{border-radius:16px}}
+@media(prefers-reduced-motion:no-preference){[data-step="2"] .pf-nodes i:last-of-type{animation:pf-transfer .8s linear infinite}@keyframes pf-transfer{to{background-position:-24px 0}}}

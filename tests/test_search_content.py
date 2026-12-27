@@ -26,7 +26,7 @@ class SearchContentTests(unittest.TestCase):
         baseline={view:(root/(view+'.html')).read_text() for view in targets}
         for name in ('admin','privacy','reader','404','software','card'):
             (root/(name+'.html')).write_text('Protected unchanged')
-        self.assertEqual(stage_search_content(root),7)
+        self.assertEqual(stage_search_content(root),8)
         return baseline
 
     def test_schema_metadata_summary_and_cms_keys(self):

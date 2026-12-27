@@ -36,24 +36,28 @@ METADATA = {
         'Project PDF Guides & CV | AXI Portfolio',
         'Οδηγοί PDF και βιογραφικό | AXI Portfolio',
         'Read or download Greek and English guides for Maintenance Manager and Raspberry Pi Server, together with the Greek and English CV of Axilleas Kakavoulas.'),
+    'gallery': (
+        'Selected Work Gallery | Axilleas Kakavoulas – AXI Portfolio',
+        'Συλλογή έργων | Αχιλλέας Κακαβούλας – AXI Portfolio',
+        'Three published projects by Axilleas Kakavoulas: the Katerina Argyropoulou website, Maintenance Manager and a personal Raspberry Pi Server.'),
     'explorer': (
         'Completed Projects | Axilleas Kakavoulas – AXI Portfolio',
         'Ολοκληρωμένα έργα | Αχιλλέας Κακαβούλας – AXI',
-        'Browse the completed personal application and hardware projects of Axilleas Kakavoulas, including Maintenance Manager and Raspberry Pi Server.'),
+        'Explore Axilleas Kakavoulas’s portfolio of websites, software and hardware with a live website, Maintenance Manager and Raspberry Pi Server.'),
 }
 # New visible text gets new field IDs; the existing translated leaf fields and
 # their CMS identifiers remain intact. No changes to layouts, CSS or scripts.
 SUMMARIES = {
-    'index': ('My name is also written Αχιλλέας Κακαβούλας in Greek. This portfolio highlights my published client website work, Maintenance Manager and Raspberry Pi Server.',
-              'Το όνομά μου γράφεται και Axilleas Kakavoulas στα αγγλικά. Εδώ παρουσιάζω δημοσιευμένες ιστοσελίδες, το Maintenance Manager και τον Raspberry Pi Server.'),
-    'about': ('I am a student developer and maker. My personal portfolio brings together practical programming, a published client website and completed application and hardware projects.',
-              'Είμαι μαθητής, developer και maker. Το προσωπικό portfolio μου συγκεντρώνει πρακτικό προγραμματισμό, δημοσιευμένη ιστοσελίδα πελάτη και ολοκληρωμένες εφαρμογές και κατασκευές hardware.'),
-    'websites': ('I present real client websites with permission. The published example is the bilingual professional portfolio of Katerina Argyropoulou; its live website and desktop/mobile preview are below.',
-                 'Παρουσιάζω πραγματικές ιστοσελίδες πελατών με άδεια. Το δημοσιευμένο παράδειγμα είναι το δίγλωσσο επαγγελματικό portfolio της Κατερίνας Αργυροπούλου, με σύνδεσμο και προεπισκόπηση υπολογιστή και κινητού παρακάτω.'),
-    'apps': ('Maintenance Manager is a personal desktop workflow tool for organising maintenance requests, documents, Excel records and PDF exports. Its demonstration uses sample data; it is not a claim of production certification.',
-             'Το Maintenance Manager είναι προσωπική εφαρμογή υπολογιστή για οργάνωση αιτημάτων συντήρησης, εγγράφων, εγγραφών Excel και εξαγωγών PDF. Η επίδειξη χρησιμοποιεί δοκιμαστικά δεδομένα και δεν αποτελεί ισχυρισμό πιστοποίησης παραγωγής.'),
-    'hardware': ('My completed Raspberry Pi Server is a personal learning project for Linux and local services. Its educational guide describes a reproducible setup without disclosing a private network configuration.',
-                 'Ο ολοκληρωμένος προσωπικός Raspberry Pi Server είναι έργο μάθησης Linux και τοπικών υπηρεσιών. Ο εκπαιδευτικός οδηγός περιγράφει αναπαραγώγιμο setup χωρίς να αποκαλύπτει διαμόρφωση ιδιωτικού δικτύου.'),
+    'index': ('Try a cost estimate in Maintenance Manager or restore a sample backup on the Raspberry Pi Server.',
+              'Δοκίμασε τον υπολογισμό κόστους στο Maintenance Manager ή την ανάκτηση αρχείων στον Raspberry Pi Server.'),
+    'about': ('My first experiments with code grew into a client website, a desktop application and a home server.',
+              'Από τα πρώτα μου πειράματα με τον κώδικα έφτασα σε μια επαγγελματική ιστοσελίδα, μια εφαρμογή υπολογιστή και έναν οικιακό server.'),
+    'websites': ('See how Katerina Argyropoulou’s engineering portfolio adapts from desktop to phone.',
+                 'Δες πώς προσαρμόζεται το portfolio της Κατερίνας Αργυροπούλου από την οθόνη υπολογιστή στο κινητό.'),
+    'apps': ('Open Maintenance Manager to price a sample request and export the result as a spreadsheet.',
+             'Άνοιξε το Maintenance Manager, υπολόγισε το κόστος ενός υποθετικού αιτήματος και κατέβασε το αποτέλεσμα σε CSV.'),
+    'hardware': ('Open the Raspberry Pi Server project to simulate a disk failure and recover files from a backup.',
+                 'Άνοιξε το έργο Raspberry Pi Server για να δοκιμάσεις την ανάκτηση αρχείων μετά από μια προσομοίωση βλάβης δίσκου.'),
 }
 META_TAG = re.compile(r'<meta\b[^>]*>', re.I)
 SCHEMA_TAG = re.compile(r'(<script\b[^>]*type="application/ld\+json"[^>]*>)(.*?)(</script>)', re.S|re.I)
@@ -75,6 +79,8 @@ def update_entity(obj, old_title, old_desc, new_title, new_desc):
     elif isinstance(obj, dict):
         if obj.get('name')==old_title and new_title:obj['name']=new_title
         if obj.get('description')==old_desc and new_desc:obj['description']=new_desc
+        if obj.get('@type')=='WebSite' and obj.get('@id')==WEBSITE:
+            obj.setdefault('alternateName','AXI Portfolio')
         if obj.get('@type')=='Person' and obj.get('@id')==PERSON:
             obj.setdefault('sameAs', [GITHUB])
         for x in list(obj.values()):
@@ -119,6 +125,14 @@ def search_head(head, view):
     for script in list(SCHEMA_TAG.finditer(head)):
         obj=json.loads(script[2])
         update_entity(obj,old_title,old_desc,title,desc)
+        if view in ('explorer','gallery') and obj.get('@type') in ('CollectionPage','WebPage'):
+            obj['@type']='CollectionPage'
+            items=[
+                {'@id':ORIGIN+'/websites#katerina-website','name':'Katerina Argyropoulou professional portfolio','url':ORIGIN+'/websites'},
+                {'@id':ORIGIN+'/projects/maintenance-manager#project','name':'Maintenance Manager','url':ORIGIN+'/projects/maintenance-manager'},
+                {'@id':ORIGIN+'/projects/pi-server#project','name':'Raspberry Pi Server','url':ORIGIN+'/projects/pi-server'},
+            ]
+            obj['mainEntity']={'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':i,'item':item} for i,item in enumerate(items,1)]}
         new=schema_text(obj)
         if new!=script[2]:
             head=head.replace(script[0],script[1]+new+script[3],1).replace(digest(script[2]),digest(new))

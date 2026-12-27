@@ -27,10 +27,10 @@
       update(true);
       try{await video.play();if(token!==intent&&!playing)video.pause()}catch{if(token===intent)stop(true)}
     };
-    button.hidden=false;
+    button.hidden=false;update(false);
     button.addEventListener('click',e=>{e.stopPropagation();if(playing)stop(false);else start(video.currentTime>=video.duration)});
     video.addEventListener('click',()=>{if(playing)stop(true);else start(true)});
-    card.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&fine.matches&&!reduce.matches)start(true)});
+    video.addEventListener('pointerenter',e=>{if(!playing&&e.pointerType==='mouse'&&fine.matches&&!reduce.matches)start(true)});
     card.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')stop(true)});
     video.addEventListener('ended',()=>stop(true));
     video.addEventListener('error',()=>stop(true));

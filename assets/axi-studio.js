@@ -49,7 +49,7 @@
     page === 'project' ? window.AXI_PROJECTS?.find(item=>item.slug === slug)?.category : null;
   if (parent && !one('#navlinks [aria-current]')) {
     for (const anchor of all('#navlinks a[href]')) {
-      if (new URL(anchor.href).pathname.replace(/\.html$/, '') === '/'+parent) {
+      if (new URL(anchor.href).pathname.replace(/\.html$/, '') === '/'+(parent==='software'?'apps':parent)) {
         anchor.setAttribute('aria-current','location');
       }
     }
@@ -108,7 +108,7 @@
       const title = one('h1',hero)?.textContent.replace(/\.$/,'') || slug;
       const category = parent === 'software' ? 'Apps' : 'Hardware';
       trail.append(link('../index.html',['Home','Αρχική']),' / ',
-        link('../'+(parent==='software'?'apps':parent)+'.html',[category,category]),' / ',title);
+        link('../'+(parent==='software'?'apps':parent)+'.html',[category,parent==='software'?'Εφαρμογές':'Κατασκευές']),' / ',title);
       hero.firstElementChild?.prepend(trail);
     }
     const sections = all('main .wrap > section.section');
@@ -116,7 +116,8 @@
     for (const [i,section] of sections.entries()) {
       section.id ||= 'studio-section-'+i;
       let title;
-      if (section.id === 'details') title = ['Build guide','Οδηγός'];
+      if (section.id === 'walkthrough') title = ['Try it','Δοκίμασέ το'];
+      else if (section.id === 'details') title = ['Build guide','Οδηγός'];
       else if (section.classList.contains('v6-related')) title = ['Related work','Σχετικά έργα'];
       else if (one('a[href*="contact.html"], a[href$="/contact"], a[href*="/contact?"], a[href*="/contact#"]',section)) title = ['Feedback','Επικοινωνία'];
       else if (one('.featurelist',section)) title = ['Goals','Στόχοι'];
@@ -142,20 +143,20 @@
   }
 
   if (page === 'lab' && head) {
-    jumps(head,[['hardware.html','Hardware projects','Έργα hardware']]);
+    jumps(head,[['hardware.html','Hardware projects','Κατασκευές']]);
   }
   if (page === 'journal' && head) {
     jumps(head,[['#pages','GitHub Pages','GitHub Pages'],['#ollama','Ollama','Ollama'],
-      ['#gpio','GPIO','GPIO'],['#server','Local server','Τοπικός server']]);
+      ['#gpio','GPIO','GPIO'],['#server','Local server','Τοπικός διακομιστής']]);
   }
   if (page === 'gallery' && head) {
     const tour = one('.axi-new-tour'), chapters = one('.axi-tour-chapters')?.closest('section');
-    const images = one('.clean-grid');
+    const images = one('.pf-gallery-grid');
     if (tour) tour.id = 'recording';
     if (chapters) chapters.id = 'live-pages';
     if (images) images.id = 'visuals';
-    jumps(head,[['#recording','Current portfolio','Τρέχον portfolio'],
-      ['#live-pages','Current pages','Τρέχουσες σελίδες'],['#visuals','Images','Εικόνες']]);
+    jumps(head,[
+      ['#visuals','Selected work','Επιλεγμένα έργα'],['#live-pages','Page index','Ευρετήριο σελίδων']]);
   }
   if (page === 'privacy' && head) {
     const toc = element('aside','studio-contents');

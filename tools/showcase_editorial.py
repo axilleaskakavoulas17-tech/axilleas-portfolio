@@ -31,6 +31,10 @@ def guide_allowed(stem):
 def copy_ignore(folder, names):
     """Suppress unapproved assets at copy time, preserving original source/archive."""
     root=Path(folder)
+    if root.name=='assets':
+        # Omit superseded footage and unreviewed project artwork when staging.
+        keep={'favicon.svg','axi-card-qr.svg','raspberry-pi.svg','v6-maintenance-manager.svg','v6-pi-server.svg','maintenance-manager.svg','pi-server.svg'}
+        return [n for n in names if (n.endswith('.svg') and n not in keep) or n in {'site-tour.mp4','site-tour-poster.webp'}]
     if root.name=='projects': return [n for n in names if n.endswith('.html') and Path(n).stem not in APPROVED]
     if root.name=='guides': return [n for n in names if n.endswith('.pdf') and not guide_allowed(Path(n).stem)]
     if root.name=='reader-pages': return [n for n in names if not guide_allowed(n)]

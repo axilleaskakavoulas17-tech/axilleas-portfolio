@@ -72,12 +72,18 @@ from tools.seo_origin import stage_seo
 print('SEO metadata:', stage_seo(OUT))
 from tools.search_content import stage_search_content
 print('Search content:', stage_search_content(OUT))
+from tools.portfolio_finish import editorial_copy, polish
+editorial_copy(OUT)
+from tools.portfolio_edition import editorial, edition
+editorial(OUT)
 from tools.page_fields import stage_fields
 print('Editable public fields:', stage_fields(OUT))
 from tools.layout_sections import stage_layout
 print('Layout sections:', stage_layout(OUT))
 from tools.studio_public import stage_studio
 print('Public design:', stage_studio(OUT))
+print("Portfolio polish:", polish(OUT))
+print("Portfolio edition:", edition(OUT))
 from tools.media_catalog import stage_media
 print('Public media files:', stage_media(OUT))
 print('Public build ready in dist. Internal source and the ZIP are excluded.')

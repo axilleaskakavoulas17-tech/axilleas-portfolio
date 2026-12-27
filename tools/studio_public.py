@@ -135,6 +135,7 @@ def stage_studio(root):
     images=root/'assets'/'studio'
     images.mkdir(exist_ok=True)
     for slug in PROJECTS:
+        if not (root/'projects'/(slug+'.html')).is_file():continue
         (images/(slug+'.svg')).write_text(cover(slug),encoding='utf-8')
     pages=[(root/(name+'.html'),name) for name in (*ICONS,'index')]
     pages.extend((p,'project') for p in (root/'projects').glob('*.html'))

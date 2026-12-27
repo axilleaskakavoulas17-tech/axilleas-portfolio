@@ -1,12 +1,12 @@
 {
-  "name": "AXI / Developer & Hardware Lab",
-  "short_name": "AXI Lab",
+  "name": "AXI Portfolio",
+  "short_name": "AXI",
   "id": "./",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b0e0d",
-  "theme_color": "#0b0e0d",
+  "background_color": "#101820",
+  "theme_color": "#101820",
   "icons": [
     {
       "src": "assets/icon-192.png",
